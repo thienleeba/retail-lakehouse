@@ -1,0 +1,115 @@
+# retail-lakehouse
+
+A small, runnable data engineering practice project: sales from three channels
+(web store, marketplace, retail stores) land in one Delta Lake lakehouse and
+feed a single sales dashboard. Everything runs on a laptop with Docker Compose.
+
+![Architecture](docs/architecture.svg)
+
+## The business problem
+
+A coffee & lifestyle brand sells through its own web store, a marketplace and
+three retail stores. Each channel has its own report, its own column names and
+its own idea of what an order is. Answering simple questions such as *"how much
+did we really sell last week?"* or *"which products come back the most?"* means
+merging three exports by hand, and the numbers never quite match.
+
+This project replaces that with one pipeline:
+
+| Before | After |
+| --- | --- |
+| Three separate reports, merged by hand | One dashboard for all channels |
+| Revenue includes cancelled and returned orders | Net revenue, after returns and platform fees |
+| Same customer counted once per channel | One customer key across channels (hashed phone) |
+| Bad rows silently break totals | Bad rows quarantined with a reason |
+| Numbers refreshed when someone has time | Refreshed every 30 seconds |
+
+The simulated data contains a real insight to find: logo tees sold on the
+marketplace have a much higher return rate than anything else (sizing issues).
+
+## Run it
+
+Requirements: Docker with Compose, about 4 GB of free memory.
+
+```bash
+make up        # or: docker compose up -d --build
+```
+
+Then open <http://localhost:8501>. The simulator first back-fills 30 days of
+history, and the first pipeline run takes a minute or two. After that, new
+orders appear every few seconds.
+
+```bash
+make logs      # follow simulator and pipeline
+make inspect   # Delta table history + time travel on silver.order_lines
+make rerun     # run one extra pipeline cycle: totals must not change
+make down      # stop (data is kept)
+make reset     # stop and delete all data
+```
+
+Postgres is exposed on `localhost:5433` (user/password `shop`) if you want to
+poke at the web store's source tables.
+
+## What is inside
+
+| Service | Role |
+| --- | --- |
+| `postgres` | Web store OLTP database (`web_orders`, `products`) |
+| `simulator` | Generates history and live traffic for all three channels, plus dirty data |
+| `pipeline` | PySpark + Delta Lake: bronze → silver → gold every 30 seconds |
+| `dashboard` | Streamlit, reads gold tables with delta-rs |
+
+**Sources** look different on purpose:
+
+- **Web store**: rows in Postgres that are inserted, then updated as orders move
+  `pending → paid → shipped → delivered` (or `cancelled` / `returned`).
+- **Marketplace**: CSV exports with their own column names (`order_sn`,
+  `deal_price`), status codes (`READY_TO_SHIP`) and epoch timestamps. Status
+  changes arrive as new rows in later files; some rows are exported twice.
+- **Retail stores**: JSON-lines receipts with nested line items, and separate
+  refund events that point back to an earlier receipt.
+
+**Layers**
+
+- **Bronze** keeps each source as-is, append-only, with `_source_file` and
+  `_ingested_at`.
+- **Silver** maps all channels to one `order_lines` schema, quarantines invalid
+  rows, deduplicates and `MERGE`s so the newest version of each line wins.
+- **Gold** builds the business tables the dashboard reads: daily sales, channel
+  summary, product performance, customer segments, data quality.
+
+## Practices demonstrated
+
+| Practice | Where |
+| --- | --- |
+| Incremental ingestion with a watermark (`updated_at`), stepped back by a safety margin | `pipeline/bronze.py` `ingest_web` |
+| Ingest only new files, write files atomically | `bronze.py` `new_files`, `simulator` `write_atomic` |
+| Medallion layers: raw bronze, cleaned silver, business gold | `pipeline/` |
+| Idempotent processing: re-running never double counts | `MERGE` in `silver.py`, overwrite in `gold.py`, `make rerun` |
+| Upserts and late updates: older versions never overwrite newer ones | `merge_lines` (`s.updated_ts > t.updated_ts`) |
+| Deletes as status changes (refunds applied to earlier receipts) | `merge_refunds` |
+| Bad data handling: invalid values, unknown SKUs, malformed JSON → quarantine | `split_valid`, `quarantine` |
+| Duplicate handling within and across batches | `latest_per_line` + `MERGE` |
+| Entity resolution across channels (one phone, three formats) | `customer_key` |
+| Time travel and table history | `make inspect` |
+| Small-file compaction | `optimize` in `pipeline/main.py` |
+| Run log and freshness monitoring | `gold/pipeline_runs`, dashboard "Data quality" |
+| Config and credentials from environment, not code | `.env.example`, `docker-compose.yml` |
+
+## Things to try
+
+1. **Idempotency.** Note the 30-day net revenue, run `make rerun`, refresh:
+   the number does not move.
+2. **Crash in the middle.** `docker compose kill pipeline`, wait a minute,
+   `docker compose start pipeline`. It picks up from the last checkpoint.
+3. **A late status change.** In Postgres, mark a delivered order as returned
+   (`UPDATE web_orders SET status='returned', updated_at=now() WHERE order_id=1;`).
+   The next run moves it out of net revenue.
+4. **Time travel.** `make inspect` shows every `MERGE` into silver and lets you
+   compare the table at version 1 with the latest version.
+
+## Out of scope
+
+Kept small on purpose: no Kafka or CDC (Debezium), no orchestrator, no cloud
+storage, no BI tool. Each would be a natural next step, and each would make the
+project harder to run on a laptop.

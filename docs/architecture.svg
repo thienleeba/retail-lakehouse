@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <style>
+      .title { font-size: 14px; font-weight: 600; fill: #0f172a; }
+      .item { font-size: 13px; font-weight: 600; fill: #0f172a; }
+      .sub { font-size: 11px; fill: #475569; }
+      .head { font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+      .edge { font-size: 11px; fill: #334155; font-style: italic; }
+      .wire { stroke: #475569; stroke-width: 1.5; fill: none; stroke-linejoin: round; }
+      .arrow { marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1280" height="600" fill="#ffffff"/>
+
+  <!-- docker compose boundary -->
+  <rect x="20" y="20" width="1240" height="560" rx="14" fill="none" stroke="#94a3b8" stroke-dasharray="6 5"/>
+  <text x="36" y="42" class="sub" font-weight="600">docker compose</text>
+
+  <!-- ============ SOURCES (lanes y=150 / 290 / 430) ============ -->
+  <text x="145" y="88" text-anchor="middle" class="head" fill="#1d4ed8">SOURCES</text>
+
+  <rect x="50" y="110" width="190" height="80" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.4"/>
+  <text x="145" y="138" text-anchor="middle" class="title">Web store</text>
+  <text x="145" y="157" text-anchor="middle" class="sub">Postgres · web_orders</text>
+  <text x="145" y="173" text-anchor="middle" class="sub">rows inserted, then updated</text>
+
+  <rect x="50" y="250" width="190" height="80" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.4"/>
+  <text x="145" y="278" text-anchor="middle" class="title">Marketplace</text>
+  <text x="145" y="297" text-anchor="middle" class="sub">CSV exports</text>
+  <text x="145" y="313" text-anchor="middle" class="sub">own columns, codes, epoch</text>
+
+  <rect x="50" y="390" width="190" height="80" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.4"/>
+  <text x="145" y="418" text-anchor="middle" class="title">Retail stores (POS)</text>
+  <text x="145" y="437" text-anchor="middle" class="sub">JSON-lines receipts</text>
+  <text x="145" y="453" text-anchor="middle" class="sub">nested lines, refunds</text>
+
+  <rect x="50" y="500" width="190" height="52" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="145" y="522" text-anchor="middle" class="title">simulator</text>
+  <text x="145" y="540" text-anchor="middle" class="sub">history + live traffic + dirty data</text>
+
+  <!-- landing -->
+  <rect x="262" y="262" width="128" height="56" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+  <text x="326" y="286" text-anchor="middle" class="item">landing/</text>
+  <text x="326" y="304" text-anchor="middle" class="sub">marketplace/*.csv</text>
+
+  <rect x="262" y="402" width="128" height="56" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.4"/>
+  <text x="326" y="426" text-anchor="middle" class="item">landing/</text>
+  <text x="326" y="444" text-anchor="middle" class="sub">pos/*.jsonl</text>
+  <text x="326" y="480" text-anchor="middle" class="sub">atomic file writes</text>
+
+  <!-- ============ LAKEHOUSE ============ -->
+  <rect x="480" y="60" width="630" height="490" rx="14" fill="#fcfcfd" stroke="#334155" stroke-width="1.4"/>
+  <text x="795" y="84" text-anchor="middle" class="title">Delta Lake · PySpark pipeline (runs every 30s)</text>
+
+  <!-- Bronze -->
+  <text x="580" y="106" text-anchor="middle" class="head" fill="#9a5b13">BRONZE</text>
+  <rect x="500" y="127" width="160" height="46" rx="8" fill="#fdf3e7" stroke="#c2783a" stroke-width="1.4"/>
+  <text x="580" y="155" text-anchor="middle" class="item">web_orders</text>
+  <rect x="500" y="267" width="160" height="46" rx="8" fill="#fdf3e7" stroke="#c2783a" stroke-width="1.4"/>
+  <text x="580" y="295" text-anchor="middle" class="item">marketplace_orders</text>
+  <rect x="500" y="407" width="160" height="46" rx="8" fill="#fdf3e7" stroke="#c2783a" stroke-width="1.4"/>
+  <text x="580" y="435" text-anchor="middle" class="item">pos_receipts</text>
+  <text x="580" y="472" text-anchor="middle" class="sub">raw · append-only</text>
+
+  <rect x="500" y="486" width="160" height="50" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="580" y="506" text-anchor="middle" class="item">meta</text>
+  <text x="580" y="523" text-anchor="middle" class="sub">watermarks · ingested files</text>
+
+  <!-- Silver -->
+  <text x="805" y="106" text-anchor="middle" class="head" fill="#475569">SILVER</text>
+  <rect x="720" y="122" width="170" height="56" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="805" y="146" text-anchor="middle" class="item">dim_product</text>
+  <text x="805" y="164" text-anchor="middle" class="sub">MERGE from Postgres</text>
+
+  <rect x="720" y="250" width="170" height="80" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="805" y="278" text-anchor="middle" class="item">order_lines</text>
+  <text x="805" y="297" text-anchor="middle" class="sub">one schema, 3 channels</text>
+  <text x="805" y="313" text-anchor="middle" class="sub">dedup · MERGE latest</text>
+
+  <rect x="720" y="400" width="170" height="60" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.4"/>
+  <text x="805" y="425" text-anchor="middle" class="item">quarantine</text>
+  <text x="805" y="443" text-anchor="middle" class="sub">rejected rows + reason</text>
+  <text x="805" y="480" text-anchor="middle" class="sub">customer_key = hash(phone)</text>
+
+  <!-- Gold -->
+  <text x="1000" y="106" text-anchor="middle" class="head" fill="#a16207">GOLD</text>
+  <rect x="920" y="114" width="160" height="356" rx="10" fill="#fffdf2" stroke="#ca8a04" stroke-width="1.4"/>
+  <rect x="932" y="126" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="151" text-anchor="middle" class="item">daily_sales</text>
+  <rect x="932" y="180" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="205" text-anchor="middle" class="item">channel_summary</text>
+  <rect x="932" y="234" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="259" text-anchor="middle" class="item" font-size="12">product_performance</text>
+  <rect x="932" y="288" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="313" text-anchor="middle" class="item">customer_segments</text>
+  <rect x="932" y="342" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="367" text-anchor="middle" class="item" font-size="12">quarantine_summary</text>
+  <rect x="932" y="396" width="136" height="40" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="1000" y="421" text-anchor="middle" class="item">pipeline_runs</text>
+  <text x="1000" y="456" text-anchor="middle" class="sub">rebuilt each run</text>
+
+  <!-- Dashboard -->
+  <rect x="1130" y="220" width="115" height="140" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.4"/>
+  <text x="1187" y="252" text-anchor="middle" class="title">Dashboard</text>
+  <text x="1187" y="271" text-anchor="middle" class="sub">Streamlit :8501</text>
+  <text x="1187" y="297" text-anchor="middle" class="sub">revenue</text>
+  <text x="1187" y="313" text-anchor="middle" class="sub">returns · customers</text>
+  <text x="1187" y="329" text-anchor="middle" class="sub">data quality</text>
+
+  <!-- ============ EDGES ============ -->
+  <!-- sources -> landing / bronze (straight lanes) -->
+  <path d="M240,150 H498" class="wire arrow"/>
+  <text x="370" y="142" text-anchor="middle" class="edge">watermark on updated_at</text>
+  <path d="M240,290 H260" class="wire arrow"/>
+  <path d="M240,430 H260" class="wire arrow"/>
+  <path d="M390,290 H498" class="wire arrow"/>
+  <path d="M390,430 H498" class="wire arrow"/>
+  <text x="435" y="282" text-anchor="middle" class="edge">new files</text>
+  <text x="435" y="422" text-anchor="middle" class="edge">new files</text>
+
+  <!-- bronze -> order_lines (orthogonal merge) -->
+  <path d="M660,150 H682 Q690,150 690,158 V290" class="wire"/>
+  <path d="M660,430 H682 Q690,430 690,422 V290" class="wire"/>
+  <path d="M660,290 H718" class="wire arrow"/>
+
+  <!-- dim_product -> order_lines, order_lines -> quarantine -->
+  <path d="M805,178 V248" class="wire arrow"/>
+  <text x="812" y="218" class="edge">validate sku</text>
+  <path d="M805,330 V398" stroke="#dc2626" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+  <text x="812" y="368" class="edge" fill="#dc2626">rejected</text>
+
+  <!-- silver -> gold (orthogonal merge) -->
+  <path d="M890,150 H897 Q905,150 905,158 V290" class="wire"/>
+  <path d="M890,430 H897 Q905,430 905,422 V290" class="wire"/>
+  <path d="M890,290 H918" class="wire arrow"/>
+
+  <!-- gold -> dashboard -->
+  <path d="M1080,290 H1128" class="wire arrow"/>
+</svg>
