@@ -12,6 +12,8 @@ from pyspark.sql.types import StringType, StructField, StructType, TimestampType
 
 LAKE = os.environ.get("LAKE_DIR", "./data/lake")
 LANDING = os.environ.get("LANDING_DIR", "./data/landing")
+# Live status, run history and the "run now" trigger shared with the dashboard.
+CONTROL_DIR = os.environ.get("CONTROL_DIR", "./data/control")
 DB_DSN = os.environ.get("DB_DSN", "postgresql://shop:shop@localhost:5432/shop")
 # Run settings: all come from environment variables, set in one place (.env, see .env.example).
 INTERVAL_SECONDS = int(os.environ.get("PIPELINE_INTERVAL_SECONDS", "30"))

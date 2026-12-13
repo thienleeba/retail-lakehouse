@@ -13,11 +13,19 @@ see the [project walkthrough](docs/walkthrough.md).
 
 ## Result
 
-The dashboard after the pipeline has processed 30 days of history plus live
-orders. It refreshes every 20 seconds; EN | VI in the top right switches the
-language.
+The dashboard has two tabs. EN | VI in the top right switches the language.
 
-![Dashboard](docs/dashboard.png)
+**Data pipeline** (infrastructure): the live state of the loop, with the stage
+that is running right now lit up, a run history (one bar per stage), recent
+events, quarantined rows and the version of every Delta table. **Run now**
+starts a run without waiting for the timer (**Retry** after a failed run).
+
+![Data pipeline tab](docs/pipeline.png)
+
+**Sales** (business): revenue, channels, products, returns and customers from
+the gold tables.
+
+![Sales tab](docs/dashboard.png)
 
 ## Scheduling and settings
 
@@ -39,7 +47,10 @@ Every run setting lives in one file: copy `.env.example` to `.env` and edit it.
 | `LOG_LEVEL` | INFO | log detail for pipeline and simulator |
 
 Logs go to stdout: `make logs` (or `docker compose logs -f pipeline`). Each
-run is also recorded in the `gold/pipeline_runs` table, shown on the dashboard.
+run is also recorded in the `gold/pipeline_runs` table. For the live view the
+pipeline writes `data/control/status.json` (current stage) and
+`data/control/history.jsonl` (one line per stage); the **Run now** button drops
+a `run_now` file there, which the sleeping loop checks every second.
 
 ## The business problem
 
@@ -92,7 +103,7 @@ poke at the web store's source tables.
 | `postgres` | Web store OLTP database (`web_orders`, `products`) |
 | `simulator` | Generates history and live traffic for all three channels, plus dirty data |
 | `pipeline` | PySpark + Delta Lake: bronze → silver → gold every 30 seconds |
-| `dashboard` | Streamlit, reads gold tables with delta-rs; English / Vietnamese toggle |
+| `dashboard` | Streamlit, two tabs (live pipeline view, sales); reads Delta tables with delta-rs; English / Vietnamese toggle |
 
 **Sources** look different on purpose:
 

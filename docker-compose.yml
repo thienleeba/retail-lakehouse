@@ -43,6 +43,7 @@ services:
       DB_DSN: *db-dsn
       LANDING_DIR: /data/landing
       LAKE_DIR: /data/lake
+      CONTROL_DIR: /data/control
       PIPELINE_INTERVAL_SECONDS: ${PIPELINE_INTERVAL_SECONDS:-30}
       WATERMARK_MARGIN_SECONDS: ${WATERMARK_MARGIN_SECONDS:-10}
       OPTIMIZE_EVERY_RUNS: ${OPTIMIZE_EVERY_RUNS:-20}
@@ -50,14 +51,18 @@ services:
     volumes:
       - ./data/landing:/data/landing:ro
       - ./data/lake:/data/lake
+      - ./data/control:/data/control
     restart: unless-stopped
 
   dashboard:
     build: ./dashboard
     environment:
       LAKE_DIR: /data/lake
+      CONTROL_DIR: /data/control
+      PIPELINE_INTERVAL_SECONDS: ${PIPELINE_INTERVAL_SECONDS:-30}
     volumes:
       - ./data/lake:/data/lake:ro
+      - ./data/control:/data/control
     ports:
       - "127.0.0.1:8501:8501"
     restart: unless-stopped

@@ -17,4 +17,4 @@ inspect:   ## Delta history and time travel on silver.order_lines
 
 reset:     ## stop and delete all data (Postgres volume, landing files, lake)
 	docker compose down -v
-	rm -rf ./data/landing ./data/lake
+	rm -rf ./data/landing ./data/lake ./data/control

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 import altair as alt
@@ -29,7 +30,10 @@ PRODUCT_VI = {
 # All user-facing text, in English and Vietnamese.
 TEXT = {
     "en": {
-        "subtitle": "Web store, marketplace and retail stores in one view",
+        "subtitle": "A small lakehouse for a coffee brand that sells on three channels",
+        "intro_sales": "<b>Business view.</b> Web store, marketplace and retail stores in one place.",
+        "intro_pipeline": "<b>Infrastructure view.</b> How data moves from the sources into the tables "
+                          "behind the business view, live.",
         "waiting": "Waiting for the first pipeline run… (the simulator back-fills 30 days of history first)",
         "live": "Live", "status": "updated {time} · newest order {fresh}s ago · {rows} order lines",
         "net_revenue_30d": "Net revenue · 30d", "wow": "vs last week", "today": "Today so far",
@@ -55,7 +59,10 @@ TEXT = {
                     "malformed_json": "Malformed JSON", "unknown_status": "Unknown status"},
     },
     "vi": {
-        "subtitle": "Web, sàn thương mại điện tử và cửa hàng trên một màn hình",
+        "subtitle": "Một lakehouse nhỏ cho thương hiệu cà phê bán trên ba kênh",
+        "intro_sales": "<b>Góc nhìn kinh doanh.</b> Web, sàn TMĐT và cửa hàng trên một màn hình.",
+        "intro_pipeline": "<b>Góc nhìn hạ tầng.</b> Dữ liệu đi từ nguồn vào các bảng phía sau "
+                          "góc nhìn kinh doanh như thế nào, theo thời gian thực.",
         "waiting": "Đang chờ pipeline chạy lần đầu… (simulator tạo trước 30 ngày dữ liệu lịch sử)",
         "live": "Trực tiếp", "status": "cập nhật {time} · đơn mới nhất {fresh} giây trước · {rows} dòng đơn",
         "net_revenue_30d": "Doanh thu thuần · 30 ngày", "wow": "so tuần trước", "today": "Hôm nay",
@@ -83,6 +90,64 @@ TEXT = {
     },
 }
 
+# Text for the pipeline tab.
+TEXT["en"].update({
+    "tab_sales": "Sales", "tab_pipeline": "Data pipeline",
+    "st_failed": "Last run failed", "run_now": "Run now", "retry": "Retry",
+    "run_requested": "Run requested: the pipeline starts within a second",
+    "now_running": "running", "loop": "Loop: bronze → silver → gold → sleep {s}s → repeat",
+    "history": "Run history", "history_hint": "Last 12 runs, one bar per stage (hover for details)",
+    "no_history": "No runs recorded yet.", "start": "Start", "result": "Result",
+    "events": "Recent events", "time": "Time", "event": "Event",
+    "ev_manual": "started by Run now", "ev_timer": "started by timer",
+    "st_waiting": "Waiting", "st_running": "Running", "st_stalled": "Stalled",
+    "st_waiting_note": "next run in ~{s}s", "st_running_note": "run {n} in progress",
+    "st_stalled_note": "no status update for a while, check make logs",
+    "every": "runs every {s}s", "last_run": "Last run", "run_no": "Runs logged",
+    "avg_duration": "Avg duration", "freshness_now": "Data freshness",
+    "sources": "Sources", "read_last": "read in last run", "bronze": "Bronze", "silver": "Silver",
+    "gold": "Gold", "dashboard": "Dashboard", "raw_rows": "raw rows", "appended": "appended",
+    "lines": "order lines", "merged": "merged", "quarantined_l": "quarantined",
+    "tables_rebuilt": "tables rebuilt", "refresh": "refreshes every 20s",
+    "rows_per_run": "Rows read per run", "duration_per_run": "Run duration and freshness",
+    "seconds": "seconds", "delta_tables": "Delta tables",
+    "delta_hint": "Every write is a new table version: that is what makes time travel possible",
+    "layer": "Layer", "table": "Table", "version": "Version", "rows": "Rows",
+    "last_op": "Last operation", "last_commit": "Last commit",
+})
+TEXT["vi"].update({
+    "tab_sales": "Doanh số", "tab_pipeline": "Data pipeline",
+    "st_failed": "Lần chạy trước lỗi", "run_now": "Chạy ngay", "retry": "Chạy lại",
+    "run_requested": "Đã yêu cầu chạy: pipeline sẽ bắt đầu trong khoảng 1 giây",
+    "now_running": "đang chạy", "loop": "Vòng lặp: bronze → silver → gold → nghỉ {s} giây → lặp lại",
+    "history": "Lịch sử chạy", "history_hint": "12 lần chạy gần nhất, mỗi bước một thanh (rê chuột để xem)",
+    "no_history": "Chưa có lần chạy nào.", "start": "Bắt đầu", "result": "Kết quả",
+    "events": "Sự kiện gần đây", "time": "Giờ", "event": "Sự kiện",
+    "ev_manual": "chạy bằng nút Chạy ngay", "ev_timer": "chạy theo lịch",
+    "st_waiting": "Đang chờ", "st_running": "Đang chạy", "st_stalled": "Bị dừng",
+    "st_waiting_note": "lần chạy tới sau ~{s} giây", "st_running_note": "đang chạy lần {n}",
+    "st_stalled_note": "lâu rồi không có cập nhật, xem make logs",
+    "every": "chạy mỗi {s} giây", "last_run": "Lần chạy cuối", "run_no": "Số lần chạy",
+    "avg_duration": "Thời gian TB", "freshness_now": "Độ tươi dữ liệu",
+    "sources": "Nguồn", "read_last": "đọc ở lần chạy cuối", "bronze": "Bronze", "silver": "Silver",
+    "gold": "Gold", "dashboard": "Dashboard", "raw_rows": "dòng thô", "appended": "thêm mới",
+    "lines": "dòng đơn", "merged": "đã merge", "quarantined_l": "bị cách ly",
+    "tables_rebuilt": "bảng được dựng lại", "refresh": "làm mới mỗi 20 giây",
+    "rows_per_run": "Số dòng đọc mỗi lần chạy", "duration_per_run": "Thời gian chạy và độ tươi",
+    "seconds": "giây", "delta_tables": "Các bảng Delta",
+    "delta_hint": "Mỗi lần ghi tạo một version mới của bảng: nhờ vậy mới time travel được",
+    "layer": "Layer", "table": "Bảng", "version": "Version", "rows": "Số dòng",
+    "last_op": "Thao tác cuối", "last_commit": "Commit cuối",
+})
+# Streamlit strips inline CSS variables, so each colour gets a class instead.
+KCLASS = {'#3b82f6': 'k-blue', '#cd7f32': 'k-bronze', '#64748b': 'k-silver', '#eab308': 'k-gold', '#059669': 'k-green', '#10b981': 'k-run', '#dc2626': 'k-red', '#94a3b8': 'k-grey'}
+INTERVAL = int(os.environ.get("PIPELINE_INTERVAL_SECONDS", "30"))
+CONTROL = os.environ.get("CONTROL_DIR", "./data/control")
+DELTA_TABLES = [("bronze", "web_orders"), ("bronze", "marketplace_orders"), ("bronze", "pos_receipts"),
+                ("silver", "dim_product"), ("silver", "order_lines"), ("silver", "quarantine"),
+                ("gold", "daily_sales"), ("gold", "channel_summary"), ("gold", "product_performance"),
+                ("gold", "customer_segments"), ("gold", "quarantine_summary"), ("gold", "pipeline_runs")]
+
 st.set_page_config(page_title="Retail Lakehouse", page_icon="☕", layout="wide")
 
 st.markdown(f"""
@@ -102,7 +167,47 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .live {{ display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: {MUTED}; }}
 .live .dot {{ width: .5rem; height: .5rem; border-radius: 50%; background: #10b981;
               box-shadow: 0 0 0 3px rgba(16, 185, 129, .2); }}
+.intro {{ font-size: .9rem; color: {MUTED}; margin: .3rem 0 .8rem; }}
+.intro b {{ color: {INK}; }}
 .header-sub {{ color: {MUTED}; margin-top: -.6rem; }}
+/* pipeline flow */
+.k-blue {{ --c: #3b82f6; }} .k-bronze {{ --c: #cd7f32; }} .k-silver {{ --c: #64748b; }} .k-gold {{ --c: #eab308; }} .k-green {{ --c: #059669; }} .k-run {{ --c: #10b981; }} .k-red {{ --c: #dc2626; }} .k-grey {{ --c: #94a3b8; }}
+.flow {{ display: flex; align-items: stretch; gap: .4rem; }}
+.stage {{ flex: 1; background: #fff; border: 1px solid #e6eaf0; border-radius: 14px; padding: .8rem .9rem;
+          border-top: 4px solid var(--c); min-width: 0; }}
+.stage .name {{ font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+                color: var(--c); }}
+.stage .big {{ font-size: 1.35rem; font-weight: 700; color: {INK}; margin: .2rem 0 .1rem; }}
+.stage .sub {{ font-size: .75rem; color: {MUTED}; line-height: 1.5; white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }}
+.arrow {{ align-self: center; width: 28px; height: 2px; flex: none;
+          background: repeating-linear-gradient(90deg, #94a3b8 0 6px, transparent 6px 10px); }}
+.flow.running .arrow {{ background: repeating-linear-gradient(90deg, #10b981 0 6px, transparent 6px 10px);
+                        background-size: 20px 2px; animation: flow 0.6s linear infinite; }}
+@keyframes flow {{ from {{ background-position: 0 0; }} to {{ background-position: 20px 0; }} }}
+.stage.active {{ border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
+                 animation: pulse 1.2s ease-in-out infinite; }}
+@keyframes pulse {{ 50% {{ box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 12%, transparent); }} }}
+.badge {{ margin-left: .4rem; padding: .05rem .4rem; border-radius: 999px; background: var(--c); color: #fff;
+          font-size: .62rem; letter-spacing: 0; text-transform: none; }}
+.loop {{ font-size: .78rem; color: {MUTED}; margin: .5rem 0 1rem; text-align: center; }}
+button[data-testid="stBaseButton-primary"] {{ background: {INK}; border-color: {INK}; }}
+button[data-testid="stBaseButton-primary"]:hover {{ background: #1e293b; border-color: #1e293b; }}
+/* tabs: two clear buttons */
+div[data-testid="stTabs"] div[role="tablist"] {{ gap: .5rem; border-bottom: 0; }}
+div[data-testid="stTabs"] div[data-baseweb="tab-border"],
+div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {{ display: none; }}
+div[data-testid="stTabs"] button[role="tab"] {{
+  padding: .45rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #475569;
+}}
+div[data-testid="stTabs"] button[role="tab"] p {{ font-size: .95rem; font-weight: 600; }}
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+  background: {INK}; border-color: {INK}; color: #fff;
+}}
+.state {{ display: inline-flex; align-items: center; gap: .5rem; font-size: .95rem; color: {MUTED}; }}
+.state b {{ color: {INK}; }}
+.state .dot {{ width: .6rem; height: .6rem; border-radius: 50%; background: var(--c);
+               box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 20%, transparent); }}
 /* language pill */
 div[data-testid="stButtonGroup"] {{ justify-content: flex-end; }}
 div[data-testid="stButtonGroup"] button {{
@@ -159,6 +264,7 @@ def style(chart: alt.Chart, height: int) -> alt.Chart:
 def dashboard(lang: str) -> None:
     t = TEXT[lang]
     ch = t["ch"]
+    st.markdown(f"<p class='intro'>{t['intro_sales']}</p>", unsafe_allow_html=True)
     channel_scale = alt.Scale(domain=[ch[c] for c in CHANNELS], range=CHANNEL_COLOR)
 
     runs = load("pipeline_runs")
@@ -320,34 +426,212 @@ def dashboard(lang: str) -> None:
                 t["customers"]: buy["customers"],
             }), hide_index=True, use_container_width=True, height=180)
 
-    # ---------- data quality ----------
+
+@st.cache_data(ttl=10)
+def delta_tables() -> list[dict]:
+    out = []
+    for layer, name in DELTA_TABLES:
+        try:
+            dt = DeltaTable(f"{LAKE}/{layer}/{name}")
+        except Exception:  # table not created yet
+            continue
+        last = dt.history(1)[0]
+        out.append({"layer": layer, "table": name, "version": dt.version(),
+                    "rows": dt.to_pyarrow_dataset().count_rows(), "op": last.get("operation", ""),
+                    "ts": pd.to_datetime(last.get("timestamp"), unit="ms", utc=True).tz_convert(TZ)})
+    return out
+
+
+def read_status() -> dict:
+    try:
+        with open(f"{CONTROL}/status.json") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def read_history(limit: int = 400) -> pd.DataFrame:
+    try:
+        with open(f"{CONTROL}/history.jsonl") as f:
+            lines = f.readlines()[-limit:]
+    except OSError:
+        return pd.DataFrame()
+    df = pd.DataFrame([json.loads(x) for x in lines if x.strip()])
+    for col in ["start", "end"]:
+        df[col] = pd.to_datetime(df[col], utc=True).dt.tz_convert(TZ)
+    return df
+
+
+def ts(value: str) -> pd.Timestamp:
+    return pd.Timestamp(value).tz_convert(TZ)
+
+
+def stage_box(name: str, color: str, big: str, subs: list[str], badge: str = "") -> str:
+    lines = "".join(f"<div class='sub'>{x}</div>" for x in subs)
+    active = " active" if badge else ""
+    badge = f"<span class='badge'>{badge}</span>" if badge else ""
+    return (f"<div class='stage {KCLASS[color]}{active}'><div class='name'>{name}{badge}</div>"
+            f"<div class='big'>{big}</div>{lines}</div>")
+
+
+@st.fragment(run_every="2s")
+def pipeline_view(lang: str) -> None:
+    t = TEXT[lang]
+    ch = t["ch"]
+    st.markdown(f"<p class='intro'>{t['intro_pipeline']}</p>", unsafe_allow_html=True)
+    status = read_status()
+    runs = load("pipeline_runs")
+    if not status or runs is None or runs.empty:
+        st.info(t["waiting"])
+        return
+    runs = runs.sort_values("run_ts").reset_index(drop=True)
+    runs["run_ts"] = pd.to_datetime(runs["run_ts"]).dt.tz_convert(TZ)
+    last = runs.iloc[-1]
+    now = pd.Timestamp.now(tz=TZ)
+
+    # ---------- state + run button ----------
+    state = status.get("state", "")
+    running_stage = status.get("stage") if state == "running" else None
+    if state == "running":
+        elapsed = (now - ts(status["stage_started"])).total_seconds()
+        color, label = "#10b981", t["st_running"]
+        note = t["st_running_note"].format(n=status["run_no"]) + f" · {running_stage} {elapsed:.0f}s"
+    elif state == "sleeping":
+        left_s = max((ts(status["next_run_at"]) - now).total_seconds(), 0)
+        color, label = ("#dc2626", t["st_failed"]) if status.get("failed") else ("#3b82f6", t["st_waiting"])
+        note = t["st_waiting_note"].format(s=f"{left_s:.0f}")
+    else:
+        color, label, note = "#94a3b8", state.capitalize(), ""
+    if (now - ts(status["updated_at"])).total_seconds() > max(INTERVAL * 3, 300):
+        color, label, note = "#dc2626", t["st_stalled"], t["st_stalled_note"]
+
+    head, button_col = st.columns([4, 1], vertical_alignment="center")
+    head.markdown(f"<div class='state {KCLASS[color]}'><span class='dot'></span><b>{label}</b>"
+                  f" · {note} · {t['every'].format(s=INTERVAL)}</div>", unsafe_allow_html=True)
+    can_run = state == "sleeping"
+    if button_col.button(t["retry"] if status.get("failed") else t["run_now"], disabled=not can_run,
+                         type="primary", use_container_width=True, icon=":material/play_arrow:"):
+        open(f"{CONTROL}/run_now", "w").close()
+        st.toast(t["run_requested"])
+    st.write("")
+
+    # ---------- flow: one box per layer; the running stage lights up ----------
+    tables = delta_tables()
+    bronze_rows = sum(x["rows"] for x in tables if x["layer"] == "bronze")
+    read = int(last["rows_web"] + last["rows_marketplace"] + last["rows_pos"])
+    gold_tables = sum(1 for x in tables if x["layer"] == "gold")
+    badge = t["now_running"]
+    boxes = [
+        stage_box(t["sources"], "#3b82f6", f"+{read:,}",
+                  [t["read_last"], f"{ch['web']} {int(last['rows_web'])} · {ch['marketplace']} "
+                   f"{int(last['rows_marketplace'])} · {ch['pos']} {int(last['rows_pos'])}"]),
+        stage_box(t["bronze"], "#cd7f32", f"{bronze_rows:,}", [t["raw_rows"], f"+{read:,} {t['appended']}"],
+                  badge if running_stage == "bronze" else ""),
+        stage_box(t["silver"], "#64748b", f"{int(last['silver_rows']):,}",
+                  [t["lines"], f"{int(last['merged'])} {t['merged']} · {int(last['quarantined'])} "
+                   f"{t['quarantined_l']}"], badge if running_stage == "silver" else ""),
+        stage_box(t["gold"], "#eab308", f"{gold_tables}",
+                  [t["tables_rebuilt"], f"{t['freshness_now'].lower()} {last['freshness_seconds']:.0f}s"],
+                  badge if running_stage == "gold" else ""),
+        stage_box(t["dashboard"], "#059669", "Streamlit", [t["refresh"], "delta-rs"]),
+    ]
+    running = " running" if running_stage else ""
+    st.markdown(f"<div class='flow{running}'>{'<div class=arrow></div>'.join(boxes)}</div>"
+                f"<p class='loop'>{t['loop'].format(s=INTERVAL)}</p>", unsafe_allow_html=True)
+
+    # ---------- run history: one row per run, one colour per stage ----------
+    history = read_history()
+    with st.container(border=True):
+        card_title(t["history"], t["history_hint"])
+        if history.empty:
+            st.caption(t["no_history"])
+        else:
+            stages = history[history["stage"].isin(["bronze", "silver", "gold"])].copy()
+            if running_stage:  # draw the stage that is still running, up to now
+                stages = pd.concat([stages, pd.DataFrame([{
+                    "run_no": status["run_no"], "stage": running_stage,
+                    "start": ts(status["stage_started"]), "end": now, "ok": True}])])
+            keep = sorted(stages["run_no"].unique())[-12:]
+            stages = stages[stages["run_no"].isin(keep)]
+            stages["seconds"] = (stages["end"] - stages["start"]).dt.total_seconds().round(1)
+            stages["run"] = stages["run_no"].map(lambda n: f"#{n}")
+            stages["result"] = stages["ok"].map({True: "ok", False: "failed"})
+            gantt = alt.Chart(stages).mark_bar(cornerRadius=3, height=14).encode(
+                x=alt.X("start:T", title=None, axis=alt.Axis(format="%H:%M:%S", tickCount=8, labelOverlap=True)),
+                x2="end:T",
+                y=alt.Y("run:N", sort=alt.SortField("run_no", order="descending"), title=None),
+                color=alt.Color("stage:N", scale=alt.Scale(domain=["bronze", "silver", "gold"],
+                                                          range=["#cd7f32", "#a3adbd", "#eab308"])),
+                stroke=alt.condition("datum.ok == false", alt.value("#dc2626"), alt.value(None)),
+                strokeWidth=alt.value(2),
+                tooltip=[alt.Tooltip("run:N", title=t["run"]), alt.Tooltip("stage:N", title="Stage"),
+                         alt.Tooltip("start:T", format="%H:%M:%S", title=t["start"]),
+                         alt.Tooltip("seconds:Q", title=t["seconds"]),
+                         alt.Tooltip("result:N", title=t["result"])],
+            )
+            st.altair_chart(style(gantt, 300), use_container_width=True)
+
+    # ---------- rows per run + event log ----------
     left, right = st.columns(2)
-    with left, st.container(border=True, height=320):
+    with left, st.container(border=True, height=330):
+        card_title(t["rows_per_run"])
+        recent = runs.tail(30).melt(id_vars="run_ts", value_vars=["rows_web", "rows_marketplace", "rows_pos"],
+                                    var_name="channel", value_name="rows")
+        recent["channel_label"] = recent["channel"].map(
+            {"rows_web": ch["web"], "rows_marketplace": ch["marketplace"], "rows_pos": ch["pos"]})
+        chart = alt.Chart(recent).mark_bar(size=7).encode(
+            x=alt.X("run_ts:T", title=None, axis=alt.Axis(format="%H:%M", grid=False)),
+            y=alt.Y("sum(rows):Q", title=None),
+            color=alt.Color("channel_label:N", scale=alt.Scale(domain=[ch[c] for c in CHANNELS],
+                                                                range=CHANNEL_COLOR)),
+            tooltip=[alt.Tooltip("run_ts:T", title=t["run"], format="%H:%M:%S"),
+                     alt.Tooltip("channel_label:N", title=t["channel"]),
+                     alt.Tooltip("sum(rows):Q", title=t["rows"])],
+        )
+        st.altair_chart(style(chart, 230), use_container_width=True)
+    with right, st.container(border=True, height=330):
+        card_title(t["events"])
+        if not history.empty:
+            ev = history.tail(10).iloc[::-1]
+            def describe(r) -> str:
+                if r["stage"] == "trigger":
+                    return t["ev_manual"] if r.get("manual") is True else t["ev_timer"]
+                return f"{r['stage']} · {(r['end'] - r['start']).total_seconds():.1f}s"
+            st.dataframe(pd.DataFrame({
+                t["time"]: ev["end"].dt.strftime("%H:%M:%S"),
+                t["run"]: ev["run_no"].map(lambda n: f"#{n}"),
+                t["event"]: ev.apply(describe, axis=1),
+                t["result"]: ev["ok"].map({True: "✓", False: "✗"}),
+            }), hide_index=True, use_container_width=True, height=250)
+
+    # ---------- data quality + Delta tables ----------
+    left, right = st.columns(2)
+    with left, st.container(border=True, height=540):
         card_title(t["data_quality"], t["rows_quarantined"])
         q = load("quarantine_summary")
         if q is not None and len(q):
             q = q.assign(channel_label=q["channel"].map(ch),
                          reason_label=q["reason"].map(lambda r: t["reasons"].get(r, r)))
-            chart = alt.Chart(q).mark_bar(cornerRadiusEnd=3, height=14).encode(
+            chart = alt.Chart(q).mark_bar(cornerRadiusEnd=3, height=16).encode(
                 y=alt.Y("reason_label:N", sort="-x", title=None, axis=alt.Axis(grid=False)),
                 x=alt.X("sum(rows):Q", title=None),
-                color=alt.Color("channel_label:N", scale=channel_scale),
+                color=alt.Color("channel_label:N", scale=alt.Scale(domain=[ch[c] for c in CHANNELS],
+                                                                    range=CHANNEL_COLOR)),
                 tooltip=[alt.Tooltip("reason_label:N", title=t["reason"]),
                          alt.Tooltip("channel_label:N", title=t["channel"]),
                          alt.Tooltip("sum(rows):Q", title=t["rows_quarantined"])],
             )
-            st.altair_chart(style(chart, 200), use_container_width=True)
-    with right, st.container(border=True, height=320):
-        card_title(t["runs"])
-        recent = runs.sort_values("run_ts", ascending=False).head(5)
+            st.altair_chart(style(chart, 400), use_container_width=True)
+    with right, st.container(border=True, height=540):
+        card_title(t["delta_tables"], t["delta_hint"])
         st.dataframe(pd.DataFrame({
-            t["run"]: pd.to_datetime(recent["run_ts"]).dt.tz_convert(TZ).dt.strftime("%H:%M:%S"),
-            t["web_rows"]: recent["rows_web"],
-            t["mkt_rows"]: recent["rows_marketplace"],
-            t["pos_rows"]: recent["rows_pos"],
-            t["quarantined"]: recent["quarantined"],
-            t["freshness"]: recent["freshness_seconds"].round(1),
-        }), hide_index=True, use_container_width=True)
+            t["layer"]: [x["layer"] for x in tables],
+            t["table"]: [x["table"] for x in tables],
+            t["version"]: [x["version"] for x in tables],
+            t["rows"]: [x["rows"] for x in tables],
+            t["last_op"]: [x["op"] for x in tables],
+            t["last_commit"]: [f"{x['ts']:%H:%M:%S}" for x in tables],
+        }), hide_index=True, use_container_width=True, height=458)
 
 
 def keep_language() -> None:
@@ -368,4 +652,9 @@ with lang_col:
 with title_col:
     st.title("☕ Retail Lakehouse")
     st.markdown(f"<p class='header-sub'>{TEXT[lang]['subtitle']}</p>", unsafe_allow_html=True)
-dashboard(lang)
+tab_pipeline, tab_sales = st.tabs([":material/account_tree: " + TEXT[lang]["tab_pipeline"],
+                                   ":material/bar_chart: " + TEXT[lang]["tab_sales"]])
+with tab_pipeline:
+    pipeline_view(lang)
+with tab_sales:
+    dashboard(lang)

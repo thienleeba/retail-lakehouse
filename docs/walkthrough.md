@@ -142,7 +142,9 @@ count of rows in silver also always equals the count of distinct line ids.
 
 ## 5. Reading the dashboard
 
-![Dashboard](dashboard.png)
+The **Sales** tab is the business view:
+
+![Sales tab](dashboard.png)
 
 - **Top row**: net revenue over the last 30 complete days (with the change versus
   the week before), revenue today so far, orders, average order value, return
@@ -152,9 +154,18 @@ count of rows in silver also always equals the count of distinct line ids.
   or more. In the simulated data, the logo tees and cap sold on the marketplace
   show up here, which is the kind of finding that leads to a business action
   (a better size chart on the marketplace listing).
-- **Data quality**: how many rows were quarantined and why, and the last
-  pipeline runs with their row counts, duration and freshness (how old the
-  newest order is when the run finishes).
+The **Data pipeline** tab is the infrastructure view under it. It reads a small
+status file the pipeline rewrites at every stage:
+
+![Data pipeline tab](pipeline.png)
+
+- **Flow**: one box per layer with the numbers from the last run; the stage
+  that is running right now lights up.
+- **Run history**: each past run as a row of bars, one per stage, so a slow
+  stage is easy to spot. **Run now** starts a run without waiting for the timer.
+- **Data quality**: how many rows were quarantined and why.
+- **Delta tables**: the current version, row count and last operation of each
+  table. Every write is a new version, which is what makes time travel work.
 
 The EN | VI control in the top right changes every label between English
 (the default) and Vietnamese.
