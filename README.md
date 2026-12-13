@@ -107,9 +107,3 @@ poke at the web store's source tables.
    The next run moves it out of net revenue.
 4. **Time travel.** `make inspect` shows every `MERGE` into silver and lets you
    compare the table at version 1 with the latest version.
-
-## Out of scope
-
-Kept small on purpose: no Kafka or CDC (Debezium), no orchestrator, no cloud
-storage, no BI tool. Each would be a natural next step, and each would make the
-project harder to run on a laptop.
