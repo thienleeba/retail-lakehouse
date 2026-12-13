@@ -57,7 +57,7 @@ poke at the web store's source tables.
 | `postgres` | Web store OLTP database (`web_orders`, `products`) |
 | `simulator` | Generates history and live traffic for all three channels, plus dirty data |
 | `pipeline` | PySpark + Delta Lake: bronze → silver → gold every 30 seconds |
-| `dashboard` | Streamlit, reads gold tables with delta-rs |
+| `dashboard` | Streamlit, reads gold tables with delta-rs; English / Vietnamese toggle |
 
 **Sources** look different on purpose:
 

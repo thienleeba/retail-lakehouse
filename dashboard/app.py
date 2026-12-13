@@ -12,8 +12,73 @@ from deltalake import DeltaTable
 LAKE = os.environ.get("LAKE_DIR", "./data/lake")
 TZ = "Asia/Ho_Chi_Minh"
 CHANNELS = ["web", "marketplace", "pos"]
-CHANNEL_LABEL = {"web": "Web store", "marketplace": "Marketplace", "pos": "Retail stores"}
 CHANNEL_COLOR = ["#2563eb", "#f97316", "#16a34a"]
+SEGMENTS = ["Champions", "Loyal", "At risk", "New", "Occasional"]
+# Product names come from the source database in English; Vietnamese labels for display.
+PRODUCT_VI = {
+    "CF-ARA-250": "Cà phê Arabica 250g", "CF-ROB-500": "Cà phê Robusta 500g",
+    "CF-BLD-1KG": "Cà phê phối trộn 1kg", "CF-DRIP-10": "Cà phê túi lọc x10",
+    "CF-COLD-6": "Cold brew x6", "TEA-OOL-100": "Trà ô long 100g", "TEA-JAS-100": "Trà lài 100g",
+    "EQ-PHIN-AL": "Phin nhôm", "EQ-PHIN-SS": "Phin inox", "EQ-GRD-HND": "Máy xay tay",
+    "EQ-KTL-GOO": "Ấm rót cổ ngỗng", "MG-CER-350": "Cốc sứ 350ml", "MG-TMB-500": "Ly giữ nhiệt 500ml",
+    "MG-GLS-2": "Bộ 2 ly thủy tinh", "AP-TEE-BLK": "Áo thun logo đen", "AP-TEE-WHT": "Áo thun logo trắng",
+    "AP-CAP-01": "Mũ logo", "AP-TOTE-01": "Túi tote vải",
+}
+
+# All user-facing text, in English and Vietnamese.
+TEXT = {
+    "en": {
+        "subtitle": "One view of sales from the web store, the marketplace and retail stores.",
+        "waiting": "Waiting for the first pipeline run… (the simulator back-fills 30 days of history first)",
+        "status": "Last pipeline run {time} · newest order {fresh}s old · {rows} order lines in silver",
+        "net_revenue_30d": "Net revenue (30d)", "wow": "WoW", "today": "Today so far",
+        "orders_30d": "Orders (30d)", "aov": "Avg order value", "return_rate": "Return rate",
+        "multi_channel": "Multi-channel customers",
+        "revenue_by_day": "Net revenue by day", "channels_30d": "Channels (30d)",
+        "channel": "Channel", "net_revenue": "Net revenue", "orders": "Orders",
+        "platform_fees": "Platform fees", "top_products": "Top products by net revenue",
+        "product": "Product", "watchlist": "Return-rate watchlist",
+        "watchlist_hint": "Product × channel with at least 10 settled lines and return rate ≥ 10%",
+        "returned": "Returned", "delivered": "Delivered", "no_watch": "No product above the threshold.",
+        "segments": "Customer segments", "customers": "Customers",
+        "where_buy": "Where customers buy", "channels_used": "Channels used",
+        "data_quality": "Data quality", "reason": "Reason", "rows_quarantined": "Rows quarantined",
+        "run": "Run", "web_rows": "Web rows", "mkt_rows": "Marketplace rows", "pos_rows": "POS rows",
+        "quarantined": "Quarantined", "freshness": "Freshness (s)", "duration": "Duration (s)",
+        "date": "Date",
+        "ch": {"web": "Web store", "marketplace": "Marketplace", "pos": "Retail stores"},
+        "seg": {s: s for s in SEGMENTS},
+        "reasons": {"invalid_price": "Invalid price", "invalid_quantity": "Invalid quantity",
+                    "unknown_sku": "Unknown SKU", "missing_order_ts": "Missing order time",
+                    "malformed_json": "Malformed JSON", "unknown_status": "Unknown status"},
+    },
+    "vi": {
+        "subtitle": "Một màn hình cho doanh số từ web, sàn thương mại điện tử và cửa hàng.",
+        "waiting": "Đang chờ pipeline chạy lần đầu… (simulator tạo trước 30 ngày dữ liệu lịch sử)",
+        "status": "Pipeline chạy lúc {time} · đơn mới nhất cách đây {fresh} giây · {rows} dòng đơn trong silver",
+        "net_revenue_30d": "Doanh thu thuần (30 ngày)", "wow": "so tuần trước", "today": "Hôm nay",
+        "orders_30d": "Số đơn (30 ngày)", "aov": "Giá trị đơn TB", "return_rate": "Tỉ lệ hoàn",
+        "multi_channel": "Khách mua đa kênh",
+        "revenue_by_day": "Doanh thu thuần theo ngày", "channels_30d": "Theo kênh (30 ngày)",
+        "channel": "Kênh", "net_revenue": "Doanh thu thuần", "orders": "Số đơn",
+        "platform_fees": "Phí sàn", "top_products": "Sản phẩm doanh thu cao nhất",
+        "product": "Sản phẩm", "watchlist": "Sản phẩm hoàn hàng nhiều",
+        "watchlist_hint": "Sản phẩm × kênh có ít nhất 10 dòng đã chốt và tỉ lệ hoàn ≥ 10%",
+        "returned": "Đã hoàn", "delivered": "Đã giao", "no_watch": "Không có sản phẩm nào vượt ngưỡng.",
+        "segments": "Phân khúc khách hàng", "customers": "Khách hàng",
+        "where_buy": "Khách mua ở kênh nào", "channels_used": "Kênh đã mua",
+        "data_quality": "Chất lượng dữ liệu", "reason": "Lý do", "rows_quarantined": "Dòng bị cách ly",
+        "run": "Lần chạy", "web_rows": "Dòng web", "mkt_rows": "Dòng sàn", "pos_rows": "Dòng POS",
+        "quarantined": "Bị cách ly", "freshness": "Độ trễ (giây)", "duration": "Thời gian (giây)",
+        "date": "Ngày",
+        "ch": {"web": "Web", "marketplace": "Sàn TMĐT", "pos": "Cửa hàng"},
+        "seg": {"Champions": "Trung thành cao", "Loyal": "Thân thiết", "At risk": "Có nguy cơ rời",
+                "New": "Khách mới", "Occasional": "Thỉnh thoảng"},
+        "reasons": {"invalid_price": "Giá không hợp lệ", "invalid_quantity": "Số lượng không hợp lệ",
+                    "unknown_sku": "SKU không tồn tại", "missing_order_ts": "Thiếu thời gian đặt",
+                    "malformed_json": "JSON hỏng", "unknown_status": "Trạng thái lạ"},
+    },
+}
 
 st.set_page_config(page_title="Retail Lakehouse", layout="wide")
 
@@ -35,28 +100,28 @@ def vnd(x: float) -> str:
     return f"₫{x:,.0f}"
 
 
-def channel_scale() -> alt.Scale:
-    return alt.Scale(domain=[CHANNEL_LABEL[c] for c in CHANNELS], range=CHANNEL_COLOR)
-
-
 @st.fragment(run_every="20s")
-def dashboard() -> None:
+def dashboard(lang: str) -> None:
+    t = TEXT[lang]
+    ch = t["ch"]
+    channel_scale = alt.Scale(domain=[ch[c] for c in CHANNELS], range=CHANNEL_COLOR)
+
     runs = load("pipeline_runs")
     daily = load("daily_sales")
     if runs is None or daily is None or daily.empty:
-        st.info("Waiting for the first pipeline run… (the simulator back-fills 30 days of history first)")
+        st.info(t["waiting"])
         return
 
     last_run = runs.sort_values("run_ts").iloc[-1]
     run_time = pd.Timestamp(last_run["run_ts"]).tz_convert(TZ)
-    fresh = last_run["freshness_seconds"]
-    st.caption(f"Last pipeline run {run_time:%H:%M:%S} · newest order {fresh:,.0f}s old · "
-               f"{int(last_run['silver_rows']):,} order lines in silver")
+    st.caption(t["status"].format(time=f"{run_time:%H:%M:%S}",
+                                  fresh=f"{last_run['freshness_seconds']:,.0f}",
+                                  rows=f"{int(last_run['silver_rows']):,}"))
 
     # ---------- KPIs ----------
-    daily["order_date"] = pd.to_datetime(daily["order_date"])
-    daily["channel_label"] = daily["channel"].map(CHANNEL_LABEL)
     # Today is still in progress: trends and comparisons use complete days only.
+    daily["order_date"] = pd.to_datetime(daily["order_date"])
+    daily["channel_label"] = daily["channel"].map(ch)
     today = pd.Timestamp.now(tz=TZ).normalize().tz_localize(None)
     days_ago = (today - daily["order_date"]).dt.days
     last30 = daily[(days_ago >= 1) & (days_ago <= 30)]
@@ -68,109 +133,141 @@ def dashboard() -> None:
     customers = load("customer_segments")
     revenue, orders = last30["net_revenue"].sum(), last30["orders"].sum()
     delivered, returned = channels["delivered_lines"].sum(), channels["returned_lines"].sum()
-    cross = (customers["channel_count"] >= 2).mean() if customers is not None and len(customers) else 0
+    has_customers = customers is not None and len(customers) > 0
+    cross = (customers["channel_count"] >= 2).mean() if has_customers else 0
 
     k = st.columns(6)
-    k[0].metric("Net revenue (30d)", vnd(revenue),
-                f"{(this_week / prev_week - 1):+.0%} WoW" if prev_week else None)
-    k[1].metric("Today so far", vnd(today_revenue))
-    k[2].metric("Orders (30d)", f"{orders:,}")
-    k[3].metric("Avg order value", vnd(revenue / orders if orders else 0))
-    k[4].metric("Return rate", f"{returned / max(delivered + returned, 1):.1%}")
-    k[5].metric("Multi-channel customers", f"{cross:.0%}")
+    k[0].metric(t["net_revenue_30d"], vnd(revenue),
+                f"{(this_week / prev_week - 1):+.0%} {t['wow']}" if prev_week else None)
+    k[1].metric(t["today"], vnd(today_revenue))
+    k[2].metric(t["orders_30d"], f"{orders:,}")
+    k[3].metric(t["aov"], vnd(revenue / orders if orders else 0))
+    k[4].metric(t["return_rate"], f"{returned / max(delivered + returned, 1):.1%}")
+    k[5].metric(t["multi_channel"], f"{cross:.0%}")
 
     # ---------- revenue trend & channel mix ----------
     left, right = st.columns([2, 1])
     with left:
-        st.subheader("Net revenue by day")
+        st.subheader(t["revenue_by_day"])
         chart = alt.Chart(last30).mark_area(opacity=0.85).encode(
             x=alt.X("order_date:T", title=None),
             y=alt.Y("sum(net_revenue):Q", title="VND", stack=True),
-            color=alt.Color("channel_label:N", title="Channel", scale=channel_scale()),
-            tooltip=["order_date:T", "channel_label:N",
-                     alt.Tooltip("sum(net_revenue):Q", format=",.0f", title="net revenue")],
+            color=alt.Color("channel_label:N", title=t["channel"], scale=channel_scale),
+            tooltip=[alt.Tooltip("order_date:T", title=t["date"]),
+                     alt.Tooltip("channel_label:N", title=t["channel"]),
+                     alt.Tooltip("sum(net_revenue):Q", format=",.0f", title=t["net_revenue"])],
         ).properties(height=300)
         st.altair_chart(chart, use_container_width=True)
     with right:
-        st.subheader("Channels (30d)")
-        view = channels.assign(Channel=channels["channel"].map(CHANNEL_LABEL)).set_index("Channel")
-        view = view[["net_revenue", "orders", "aov", "return_rate", "platform_fees"]]
-        st.dataframe(view.style.format({
-            "net_revenue": vnd, "orders": "{:,}", "aov": vnd, "return_rate": "{:.1%}",
-            "platform_fees": vnd}), use_container_width=True)
+        st.subheader(t["channels_30d"])
+        view = pd.DataFrame({
+            t["channel"]: channels["channel"].map(ch),
+            t["net_revenue"]: channels["net_revenue"].map(vnd),
+            t["orders"]: channels["orders"].map("{:,}".format),
+            t["aov"]: channels["aov"].map(vnd),
+            t["return_rate"]: channels["return_rate"].map("{:.1%}".format),
+            t["platform_fees"]: channels["platform_fees"].map(vnd),
+        })
+        st.dataframe(view, hide_index=True, use_container_width=True)
 
     # ---------- products ----------
     products = load("product_performance")
+    products["channel_label"] = products["channel"].map(ch)
+    if lang == "vi":
+        products["name"] = products["sku"].map(PRODUCT_VI).fillna(products["name"])
     left, right = st.columns(2)
     with left:
-        st.subheader("Top products by net revenue")
-        top = (products.groupby("name")["net_revenue"].sum().nlargest(10).index)
-        data = products[products["name"].isin(top)].assign(
-            channel_label=lambda d: d["channel"].map(CHANNEL_LABEL))
-        chart = alt.Chart(data).mark_bar().encode(
+        st.subheader(t["top_products"])
+        top = products.groupby("name")["net_revenue"].sum().nlargest(10).index
+        chart = alt.Chart(products[products["name"].isin(top)]).mark_bar().encode(
             y=alt.Y("name:N", sort="-x", title=None),
             x=alt.X("sum(net_revenue):Q", title="VND"),
-            color=alt.Color("channel_label:N", title="Channel", scale=channel_scale()),
-            tooltip=["name:N", "channel_label:N",
-                     alt.Tooltip("sum(net_revenue):Q", format=",.0f", title="net revenue")],
+            color=alt.Color("channel_label:N", title=t["channel"], scale=channel_scale),
+            tooltip=[alt.Tooltip("name:N", title=t["product"]),
+                     alt.Tooltip("channel_label:N", title=t["channel"]),
+                     alt.Tooltip("sum(net_revenue):Q", format=",.0f", title=t["net_revenue"])],
         ).properties(height=320)
         st.altair_chart(chart, use_container_width=True)
     with right:
-        st.subheader("Return-rate watchlist")
-        st.caption("Product × channel with at least 10 settled lines and return rate ≥ 10%")
+        st.subheader(t["watchlist"])
+        st.caption(t["watchlist_hint"])
         watch = products[(products["delivered_lines"] + products["returned_lines"] >= 10)
-                         & (products["return_rate"] >= 0.10)]
-        watch = (watch.assign(Channel=watch["channel"].map(CHANNEL_LABEL))
-                 .sort_values("return_rate", ascending=False)
-                 [["name", "Channel", "returned_lines", "delivered_lines", "return_rate"]])
+                         & (products["return_rate"] >= 0.10)].sort_values("return_rate", ascending=False)
         if watch.empty:
-            st.success("No product above the threshold.")
+            st.success(t["no_watch"])
         else:
-            st.dataframe(watch.style.format({"return_rate": "{:.1%}"}), hide_index=True,
-                         use_container_width=True)
+            st.dataframe(pd.DataFrame({
+                t["product"]: watch["name"],
+                t["channel"]: watch["channel_label"],
+                t["returned"]: watch["returned_lines"],
+                t["delivered"]: watch["delivered_lines"],
+                t["return_rate"]: watch["return_rate"].map("{:.1%}".format),
+            }), hide_index=True, use_container_width=True)
 
     # ---------- customers ----------
     left, right = st.columns(2)
     with left:
-        st.subheader("Customer segments")
-        if customers is not None and len(customers):
-            seg = customers.groupby("segment").agg(customers=("customer_key", "count"),
-                                                   revenue=("net_revenue", "sum")).reset_index()
+        st.subheader(t["segments"])
+        if has_customers:
+            seg = (customers.groupby("segment")
+                   .agg(customers=("customer_key", "count"), revenue=("net_revenue", "sum"))
+                   .reset_index())
+            seg["label"] = seg["segment"].map(t["seg"])
             chart = alt.Chart(seg).mark_bar(color="#6366f1").encode(
-                x=alt.X("segment:N", sort=["Champions", "Loyal", "At risk", "New", "Occasional"],
-                        title=None),
-                y=alt.Y("customers:Q", title="Customers"),
-                tooltip=["segment", "customers", alt.Tooltip("revenue:Q", format=",.0f")],
+                x=alt.X("label:N", sort=[t["seg"][s] for s in SEGMENTS], title=None,
+                        axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("customers:Q", title=t["customers"]),
+                tooltip=[alt.Tooltip("label:N", title=t["segments"]),
+                         alt.Tooltip("customers:Q", title=t["customers"]),
+                         alt.Tooltip("revenue:Q", format=",.0f", title=t["net_revenue"])],
             ).properties(height=260)
             st.altair_chart(chart, use_container_width=True)
     with right:
-        st.subheader("Where customers buy")
-        if customers is not None and len(customers):
-            mix = customers["channels"].value_counts().rename_axis("channels").reset_index(name="customers")
-            mix["channels"] = mix["channels"].map(
-                lambda s: " + ".join(CHANNEL_LABEL[c] for c in s.split(",")))
-            st.dataframe(mix, hide_index=True, use_container_width=True)
+        st.subheader(t["where_buy"])
+        if has_customers:
+            mix = customers["channels"].value_counts().reset_index()
+            mix.columns = ["channels", "customers"]
+            st.dataframe(pd.DataFrame({
+                t["channels_used"]: mix["channels"].map(
+                    lambda s: " + ".join(ch[c] for c in s.split(","))),
+                t["customers"]: mix["customers"],
+            }), hide_index=True, use_container_width=True)
 
     # ---------- data quality ----------
-    st.subheader("Data quality")
+    st.subheader(t["data_quality"])
     left, right = st.columns(2)
     with left:
         q = load("quarantine_summary")
         if q is not None and len(q):
-            chart = alt.Chart(q.assign(channel_label=q["channel"].map(CHANNEL_LABEL))).mark_bar().encode(
-                y=alt.Y("reason:N", sort="-x", title=None),
-                x=alt.X("sum(rows):Q", title="Rows quarantined"),
-                color=alt.Color("channel_label:N", title="Channel", scale=channel_scale()),
+            q = q.assign(channel_label=q["channel"].map(ch),
+                         reason_label=q["reason"].map(lambda r: t["reasons"].get(r, r)))
+            chart = alt.Chart(q).mark_bar().encode(
+                y=alt.Y("reason_label:N", sort="-x", title=None),
+                x=alt.X("sum(rows):Q", title=t["rows_quarantined"]),
+                color=alt.Color("channel_label:N", title=t["channel"], scale=channel_scale),
+                tooltip=[alt.Tooltip("reason_label:N", title=t["reason"]),
+                         alt.Tooltip("channel_label:N", title=t["channel"]),
+                         alt.Tooltip("sum(rows):Q", title=t["rows_quarantined"])],
             ).properties(height=220)
             st.altair_chart(chart, use_container_width=True)
     with right:
-        recent = runs.sort_values("run_ts", ascending=False).head(8).copy()
-        recent["run_ts"] = pd.to_datetime(recent["run_ts"]).dt.tz_convert(TZ).dt.strftime("%H:%M:%S")
-        st.dataframe(recent[["run_ts", "rows_web", "rows_marketplace", "rows_pos", "quarantined",
-                             "freshness_seconds", "duration_seconds"]],
-                     hide_index=True, use_container_width=True)
+        recent = runs.sort_values("run_ts", ascending=False).head(8)
+        st.dataframe(pd.DataFrame({
+            t["run"]: pd.to_datetime(recent["run_ts"]).dt.tz_convert(TZ).dt.strftime("%H:%M:%S"),
+            t["web_rows"]: recent["rows_web"],
+            t["mkt_rows"]: recent["rows_marketplace"],
+            t["pos_rows"]: recent["rows_pos"],
+            t["quarantined"]: recent["quarantined"],
+            t["freshness"]: recent["freshness_seconds"].round(1),
+            t["duration"]: recent["duration_seconds"],
+        }), hide_index=True, use_container_width=True)
 
 
-st.title("Retail Lakehouse")
-st.write("One view of sales from the web store, the marketplace and retail stores.")
-dashboard()
+title_col, lang_col = st.columns([5, 1])
+with lang_col:
+    lang = st.radio("Language", ["vi", "en"], horizontal=True, label_visibility="collapsed",
+                    format_func=lambda x: {"vi": "🇻🇳 VI", "en": "🇬🇧 EN"}[x], key="lang")
+with title_col:
+    st.title("Retail Lakehouse")
+    st.write(TEXT[lang]["subtitle"])
+dashboard(lang)
