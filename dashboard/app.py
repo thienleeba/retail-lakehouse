@@ -35,6 +35,8 @@ TEXT = {
         "intro_pipeline": "<b>Infrastructure view.</b> How data moves from the sources into the tables "
                           "behind the business view, live.",
         "waiting": "Waiting for the first pipeline run… (the simulator back-fills 30 days of history first)",
+        "kpi_note": "30-day figures cover complete days, so they move after midnight. "
+                    "Today so far and the tables below move with every pipeline run.",
         "live": "Live", "status": "updated {time} · newest order {fresh}s ago · {rows} order lines",
         "net_revenue_30d": "Net revenue · 30d", "wow": "vs last week", "today": "Today so far",
         "orders_30d": "Orders · 30d", "aov": "Avg order value", "return_rate": "Return rate",
@@ -64,6 +66,8 @@ TEXT = {
         "intro_pipeline": "<b>Góc nhìn hạ tầng.</b> Dữ liệu đi từ nguồn vào các bảng phía sau "
                           "góc nhìn kinh doanh như thế nào, theo thời gian thực.",
         "waiting": "Đang chờ pipeline chạy lần đầu… (simulator tạo trước 30 ngày dữ liệu lịch sử)",
+        "kpi_note": "Số liệu 30 ngày chỉ tính các ngày đã trọn nên đổi sau nửa đêm. "
+                    "Hôm nay và các bảng bên dưới đổi sau mỗi lần pipeline chạy.",
         "live": "Trực tiếp", "status": "cập nhật {time} · đơn mới nhất {fresh} giây trước · {rows} dòng đơn",
         "net_revenue_30d": "Doanh thu thuần · 30 ngày", "wow": "so tuần trước", "today": "Hôm nay",
         "orders_30d": "Số đơn · 30 ngày", "aov": "Giá trị đơn TB", "return_rate": "Tỉ lệ hoàn",
@@ -102,7 +106,7 @@ TEXT["en"].update({
     "no_history": "No runs recorded yet.", "start": "Start", "result": "Result",
     "events": "Recent events", "time": "Time", "event": "Event",
     "runs_card": "Runs", "runs_hint": "Last {n}: {ok} passed, {bad} failed",
-    "status": "Status", "trigger": "Trigger", "stages": "Stages", "timer": "timer",
+    "status_col": "Status", "trigger": "Trigger", "stages": "Stages", "timer": "timer",
     "manual_t": "Run now",
     "states": {"passed": "Passed", "failed": "Failed", "running": "Running",
                "interrupted": "Failed (interrupted)"},
@@ -134,7 +138,7 @@ TEXT["vi"].update({
     "no_history": "Chưa có lần chạy nào.", "start": "Bắt đầu", "result": "Kết quả",
     "events": "Sự kiện gần đây", "time": "Giờ", "event": "Sự kiện",
     "runs_card": "Các lần chạy", "runs_hint": "{n} lần gần nhất: {ok} passed, {bad} failed",
-    "status": "Trạng thái", "trigger": "Kích hoạt", "stages": "Các bước", "timer": "lịch",
+    "status_col": "Trạng thái", "trigger": "Kích hoạt", "stages": "Các bước", "timer": "lịch",
     "manual_t": "Chạy ngay",
     "states": {"passed": "Passed", "failed": "Failed", "running": "Running",
                "interrupted": "Failed (bị ngắt)"},
@@ -298,9 +302,8 @@ def dashboard(lang: str) -> None:
     status = t["status"].format(time=f"{run_time:%H:%M:%S}",
                                 fresh=f"{max(last_run['freshness_seconds'], 0):,.0f}",
                                 rows=f"{int(last_run['silver_rows']):,}")
-    st.markdown(f"<div class='live'><span class='dot'></span><b>{t['live']}</b> · {status}</div>",
-                unsafe_allow_html=True)
-    st.write("")
+    st.markdown(f"<div class='live'><span class='dot'></span><b>{t['live']}</b> · {status}</div>"
+                f"<p class='card-hint' style='margin-top:.3rem'>{t['kpi_note']}</p>", unsafe_allow_html=True)
 
     # ---------- KPIs ----------
     # Today is still in progress: trends and comparisons use complete days only.
@@ -653,7 +656,7 @@ def pipeline_view(lang: str) -> None:
             show = summary.tail(10).iloc[::-1]
             st.dataframe(pd.DataFrame({
                 t["run"]: show["run_no"].map(lambda n: f"#{n}"),
-                t["status"]: show["state"].map(t["states"]),
+                t["status_col"]: show["state"].map(t["states"]),
                 t["trigger"]: show["manual"].map({True: t["manual_t"], False: t["timer"]}),
                 t["start"]: show["start"].dt.strftime("%H:%M:%S"),
                 t["duration"]: show["seconds"].round(1),
