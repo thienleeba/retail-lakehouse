@@ -265,8 +265,9 @@ def dashboard(lang: str) -> None:
 
 title_col, lang_col = st.columns([5, 1])
 with lang_col:
-    lang = st.radio("Language", ["vi", "en"], horizontal=True, label_visibility="collapsed",
-                    format_func=lambda x: {"vi": "🇻🇳 VI", "en": "🇬🇧 EN"}[x], key="lang")
+    # A single on/off switch: off = Vietnamese, on = English.
+    english = st.toggle("🇬🇧 EN", key="lang_en", help="Tắt: Tiếng Việt · On: English")
+    lang = "en" if english else "vi"
 with title_col:
     st.title("Retail Lakehouse")
     st.write(TEXT[lang]["subtitle"])
