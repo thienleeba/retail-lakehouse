@@ -22,7 +22,9 @@ log = logging.getLogger("pipeline")
 class Tracker:
     """Live status for the dashboard: a small JSON file plus a JSON-lines history of stages."""
 
-    def __init__(self) -> None:
+    def __init__(self, enabled: bool = True) -> None:
+        # A one-off run (--once) must not overwrite the live status of the main loop.
+        self.enabled = enabled
         self.dir = CONTROL_DIR
         os.makedirs(self.dir, exist_ok=True)
         self.trigger = f"{self.dir}/run_now"
@@ -38,7 +40,18 @@ class Tracker:
             time.sleep(1)
         return False
 
+    def last_run_no(self) -> int:
+        """Continue numbering after a restart instead of starting again at 1."""
+        try:
+            with open(f"{self.dir}/history.jsonl") as f:
+                lines = f.readlines()[-50:]
+            return max(json.loads(x)["run_no"] for x in lines if x.strip())
+        except (OSError, ValueError):
+            return 0
+
     def status(self, **state) -> None:
+        if not self.enabled:
+            return
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
         tmp = f"{self.dir}/status.json.tmp"
         with open(tmp, "w") as f:
@@ -46,6 +59,8 @@ class Tracker:
         os.replace(tmp, f"{self.dir}/status.json")  # atomic: readers never see half a file
 
     def event(self, **record) -> None:
+        if not self.enabled:
+            return
         with open(f"{self.dir}/history.jsonl", "a") as f:
             f.write(json.dumps(record) + "\n")
 
@@ -120,11 +135,11 @@ def main() -> None:
     setup_logging()
     log.info("every %ds, compact every %d runs", INTERVAL_SECONDS, OPTIMIZE_EVERY)
 
-    tracker = Tracker()
+    tracker = Tracker(enabled=not args.once)
     tracker.status(state="starting")
     wait_for_db()
     spark = get_spark()
-    run_no = 0
+    run_no = tracker.last_run_no() if tracker.enabled else 0
     while True:
         run_no += 1
         failed = False
@@ -135,7 +150,6 @@ def main() -> None:
             failed = True
             log.exception("run %d failed, retrying next cycle", run_no)
         if args.once:
-            tracker.status(state="stopped", run_no=run_no, failed=failed)
             break
         next_run = datetime.now(timezone.utc) + timedelta(seconds=INTERVAL_SECONDS)
         tracker.status(state="sleeping", run_no=run_no, failed=failed, next_run_at=next_run.isoformat())

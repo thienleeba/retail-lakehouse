@@ -60,7 +60,7 @@ exists, a receipt without a payment time, and a JSON line cut in half.
 
 ![Architecture](architecture.svg)
 
-The pipeline runs every 30 seconds and moves data through three layers. Each
+The pipeline runs every 30 seconds by default and moves data through three layers. Each
 layer has one job.
 
 ### Bronze: copy, don't judge
@@ -162,7 +162,8 @@ status file the pipeline rewrites at every stage:
 - **Flow**: one box per layer with the numbers from the last run; the stage
   that is running right now lights up.
 - **Run history**: each past run as a row of bars, one per stage, so a slow
-  stage is easy to spot. **Run now** starts a run without waiting for the timer.
+  stage is easy to spot. The **Runs** table lists each run as Passed, Failed or
+  Running, and whether the timer or **Run now** started it.
 - **Data quality**: how many rows were quarantined and why.
 - **Delta tables**: the current version, row count and last operation of each
   table. Every write is a new version, which is what makes time travel work.

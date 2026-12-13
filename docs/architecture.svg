@@ -112,7 +112,7 @@
   <text x="1187" y="271" text-anchor="middle" class="sub">Streamlit :8501</text>
   <text x="1187" y="297" text-anchor="middle" class="sub">revenue</text>
   <text x="1187" y="313" text-anchor="middle" class="sub">returns · customers</text>
-  <text x="1187" y="329" text-anchor="middle" class="sub">data quality</text>
+  <text x="1187" y="329" text-anchor="middle" class="sub">live pipeline status</text>
 
   <!-- ============ EDGES ============ -->
   <!-- sources -> landing / bronze (straight lanes) -->

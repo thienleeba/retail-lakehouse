@@ -2,7 +2,8 @@
 
 A small, runnable data engineering practice project: sales from three channels
 (web store, marketplace, retail stores) land in one Delta Lake lakehouse and
-feed a single sales dashboard. Everything runs on a laptop with Docker Compose.
+feed a dashboard with two views: the business (sales) and the infrastructure
+under it (the pipeline, live). Everything runs on a laptop with Docker Compose.
 
 ## Architecture
 
@@ -16,8 +17,9 @@ see the [project walkthrough](docs/walkthrough.md).
 The dashboard has two tabs. EN | VI in the top right switches the language.
 
 **Data pipeline** (infrastructure): the live state of the loop, with the stage
-that is running right now lit up, a run history (one bar per stage), recent
-events, quarantined rows and the version of every Delta table. **Run now**
+that is running right now lit up, a run history (one bar per stage), the
+status of each run (Passed, Failed or Running), quarantined rows and the
+version of every Delta table. **Run now**
 starts a run without waiting for the timer (**Retry** after a failed run).
 
 ![Data pipeline tab](docs/pipeline.png)
@@ -32,7 +34,9 @@ the gold tables.
 There is no separate orchestrator. The `pipeline` container runs
 `python -m pipeline.main`, a loop that runs bronze → silver → gold, logs the
 run, then sleeps. A failed cycle is logged and retried on the next one.
-`make rerun` runs a single cycle with `--once`. In production this loop would
+To run without waiting for the timer, press **Run now** on the dashboard or
+`make run-now`. `make rerun` starts a separate one-off cycle with `--once` (it
+does not touch the live status). In production this loop would
 be replaced by a scheduler such as Airflow, Dagster or a Databricks job.
 
 Every run setting lives in one file: copy `.env.example` to `.env` and edit it.
@@ -81,12 +85,14 @@ Requirements: Docker with Compose, about 4 GB of free memory.
 make up        # or: docker compose up -d --build
 ```
 
-Then open <http://localhost:8501>. The simulator first back-fills 30 days of
-history, and the first pipeline run takes a minute or two. After that, new
-orders appear every few seconds.
+Then open <http://localhost:8501>. The **Data pipeline** tab opens first:
+watch the first run move through bronze, silver and gold (it takes a minute or
+two while the simulator back-fills 30 days of history). Then switch to
+**Sales**. New orders arrive every few seconds and each run picks them up.
 
 ```bash
 make logs      # follow simulator and pipeline
+make run-now   # start a pipeline run now (same as the Run now button)
 make inspect   # Delta table history + time travel on silver.order_lines
 make rerun     # run one extra pipeline cycle: totals must not change
 make down      # stop (data is kept)
@@ -102,7 +108,7 @@ poke at the web store's source tables.
 | --- | --- |
 | `postgres` | Web store OLTP database (`web_orders`, `products`) |
 | `simulator` | Generates history and live traffic for all three channels, plus dirty data |
-| `pipeline` | PySpark + Delta Lake: bronze → silver → gold every 30 seconds |
+| `pipeline` | PySpark + Delta Lake: bronze → silver → gold every 30 seconds (configurable); writes its live status to `data/control` |
 | `dashboard` | Streamlit, two tabs (live pipeline view, sales); reads Delta tables with delta-rs; English / Vietnamese toggle |
 
 **Sources** look different on purpose:
@@ -139,17 +145,23 @@ poke at the web store's source tables.
 | Entity resolution across channels (one phone, three formats) | `customer_key` |
 | Time travel and table history | `make inspect` |
 | Small-file compaction | `optimize` in `pipeline/main.py` |
-| Run log and freshness monitoring | `gold/pipeline_runs`, dashboard "Data quality" |
+| Run log and freshness monitoring | `gold/pipeline_runs`, dashboard **Data pipeline** tab |
+| Live run status, stage history and a manual trigger | `Tracker` in `pipeline/main.py`, `data/control`, **Run now** |
 | Config and credentials from environment, not code | `.env.example`, `docker-compose.yml` |
 
 ## Things to try
 
-1. **Idempotency.** Note the 30-day net revenue, run `make rerun`, refresh:
-   the number does not move.
-2. **Crash in the middle.** `docker compose kill pipeline`, wait a minute,
-   `docker compose start pipeline`. It picks up from the last checkpoint.
-3. **A late status change.** In Postgres, mark a delivered order as returned
+1. **Watch a run.** On the **Data pipeline** tab, press **Run now** and follow
+   the lit stage from bronze to gold; the run appears as a new row in the run
+   history.
+2. **Idempotency.** Note the 30-day net revenue on **Sales**, run `make rerun`,
+   refresh: the number does not move.
+3. **Crash in the middle.** While a stage is lit, `docker compose kill pipeline`.
+   The run history shows the unfinished stage and, after a few minutes, the
+   state turns **Stalled**. `docker compose start pipeline`: it picks up from
+   the last checkpoint.
+4. **A late status change.** In Postgres, mark a delivered order as returned
    (`UPDATE web_orders SET status='returned', updated_at=now() WHERE order_id=1;`).
    The next run moves it out of net revenue.
-4. **Time travel.** `make inspect` shows every `MERGE` into silver and lets you
+5. **Time travel.** `make inspect` shows every `MERGE` into silver and lets you
    compare the table at version 1 with the latest version.

@@ -99,6 +99,12 @@ TEXT["en"].update({
     "history": "Run history", "history_hint": "Last 12 runs, one bar per stage (hover for details)",
     "no_history": "No runs recorded yet.", "start": "Start", "result": "Result",
     "events": "Recent events", "time": "Time", "event": "Event",
+    "runs_card": "Runs", "runs_hint": "Last {n}: {ok} passed, {bad} failed",
+    "status": "Status", "trigger": "Trigger", "stages": "Stages", "timer": "timer",
+    "manual_t": "Run now",
+    "states": {"passed": "Passed", "failed": "Failed", "running": "Running",
+               "interrupted": "Failed (interrupted)"},
+    "res": {True: "Passed", False: "Failed"},
     "ev_manual": "started by Run now", "ev_timer": "started by timer",
     "st_waiting": "Waiting", "st_running": "Running", "st_stalled": "Stalled",
     "st_waiting_note": "next run in ~{s}s", "st_running_note": "run {n} in progress",
@@ -123,6 +129,12 @@ TEXT["vi"].update({
     "history": "Lịch sử chạy", "history_hint": "12 lần chạy gần nhất, mỗi bước một thanh (rê chuột để xem)",
     "no_history": "Chưa có lần chạy nào.", "start": "Bắt đầu", "result": "Kết quả",
     "events": "Sự kiện gần đây", "time": "Giờ", "event": "Sự kiện",
+    "runs_card": "Các lần chạy", "runs_hint": "{n} lần gần nhất: {ok} passed, {bad} failed",
+    "status": "Trạng thái", "trigger": "Kích hoạt", "stages": "Các bước", "timer": "lịch",
+    "manual_t": "Chạy ngay",
+    "states": {"passed": "Passed", "failed": "Failed", "running": "Running",
+               "interrupted": "Failed (bị ngắt)"},
+    "res": {True: "Passed", False: "Failed"},
     "ev_manual": "chạy bằng nút Chạy ngay", "ev_timer": "chạy theo lịch",
     "st_waiting": "Đang chờ", "st_running": "Đang chạy", "st_stalled": "Bị dừng",
     "st_waiting_note": "lần chạy tới sau ~{s} giây", "st_running_note": "đang chạy lần {n}",
@@ -276,7 +288,7 @@ def dashboard(lang: str) -> None:
     last_run = runs.sort_values("run_ts").iloc[-1]
     run_time = pd.Timestamp(last_run["run_ts"]).tz_convert(TZ)
     status = t["status"].format(time=f"{run_time:%H:%M:%S}",
-                                fresh=f"{last_run['freshness_seconds']:,.0f}",
+                                fresh=f"{max(last_run['freshness_seconds'], 0):,.0f}",
                                 rows=f"{int(last_run['silver_rows']):,}")
     st.markdown(f"<div class='live'><span class='dot'></span><b>{t['live']}</b> · {status}</div>",
                 unsafe_allow_html=True)
@@ -474,6 +486,36 @@ def stage_box(name: str, color: str, big: str, subs: list[str], badge: str = "")
             f"<div class='big'>{big}</div>{lines}</div>")
 
 
+def summarize_runs(history: pd.DataFrame, status: dict, now: pd.Timestamp) -> pd.DataFrame:
+    """One row per run, built from the stage history."""
+    current = status.get("run_no") if status.get("state") == "running" else None
+    rows = []
+    for run_no, g in history.groupby("run_no"):
+        stages = g[g["stage"].isin(["bronze", "silver", "gold"])]
+        trigger = g[g["stage"] == "trigger"]
+        manual = bool(trigger["manual"].fillna(False).any()) if "manual" in g else False
+        done = {r["stage"]: r["ok"] for _, r in stages.iterrows()}
+        if run_no == current:
+            done[status["stage"]] = None  # still running
+            start = ts(status["run_started"])
+            end = now
+        elif stages.empty:
+            continue
+        else:
+            start, end = stages["start"].min(), stages["end"].max()
+        if any(v is False for v in done.values()):
+            state = "failed"
+        elif run_no == current:
+            state = "running"
+        elif done.get("gold") is True:
+            state = "passed"
+        else:
+            state = "interrupted"
+        rows.append({"run_no": run_no, "state": state, "manual": manual, "start": start,
+                     "seconds": (end - start).total_seconds(), "stages": done})
+    return pd.DataFrame(rows)
+
+
 @st.fragment(run_every="2s")
 def pipeline_view(lang: str) -> None:
     t = TEXT[lang]
@@ -531,7 +573,7 @@ def pipeline_view(lang: str) -> None:
                   [t["lines"], f"{int(last['merged'])} {t['merged']} · {int(last['quarantined'])} "
                    f"{t['quarantined_l']}"], badge if running_stage == "silver" else ""),
         stage_box(t["gold"], "#eab308", f"{gold_tables}",
-                  [t["tables_rebuilt"], f"{t['freshness_now'].lower()} {last['freshness_seconds']:.0f}s"],
+                  [t["tables_rebuilt"], f"{t['freshness_now'].lower()} {max(last['freshness_seconds'], 0):.0f}s"],
                   badge if running_stage == "gold" else ""),
         stage_box(t["dashboard"], "#059669", "Streamlit", [t["refresh"], "delta-rs"]),
     ]
@@ -571,9 +613,27 @@ def pipeline_view(lang: str) -> None:
             )
             st.altair_chart(style(gantt, 300), use_container_width=True)
 
-    # ---------- rows per run + event log ----------
+    # ---------- runs + rows per run ----------
     left, right = st.columns(2)
-    with left, st.container(border=True, height=330):
+    with left, st.container(border=True, height=420):
+        summary = summarize_runs(history, status, now) if not history.empty else pd.DataFrame()
+        if summary.empty:
+            card_title(t["runs_card"])
+        else:
+            window = summary.tail(20)
+            counts = window["state"].value_counts()
+            card_title(t["runs_card"], t["runs_hint"].format(
+                n=len(window), ok=counts.get("passed", 0),
+                bad=counts.get("failed", 0) + counts.get("interrupted", 0)))
+            show = summary.tail(10).iloc[::-1]
+            st.dataframe(pd.DataFrame({
+                t["run"]: show["run_no"].map(lambda n: f"#{n}"),
+                t["status"]: show["state"].map(t["states"]),
+                t["trigger"]: show["manual"].map({True: t["manual_t"], False: t["timer"]}),
+                t["start"]: show["start"].dt.strftime("%H:%M:%S"),
+                t["duration"]: show["seconds"].round(1),
+            }), hide_index=True, use_container_width=True, height=325)
+    with right, st.container(border=True, height=420):
         card_title(t["rows_per_run"])
         recent = runs.tail(30).melt(id_vars="run_ts", value_vars=["rows_web", "rows_marketplace", "rows_pos"],
                                     var_name="channel", value_name="rows")
@@ -588,22 +648,7 @@ def pipeline_view(lang: str) -> None:
                      alt.Tooltip("channel_label:N", title=t["channel"]),
                      alt.Tooltip("sum(rows):Q", title=t["rows"])],
         )
-        st.altair_chart(style(chart, 230), use_container_width=True)
-    with right, st.container(border=True, height=330):
-        card_title(t["events"])
-        if not history.empty:
-            ev = history.tail(10).iloc[::-1]
-            def describe(r) -> str:
-                if r["stage"] == "trigger":
-                    return t["ev_manual"] if r.get("manual") is True else t["ev_timer"]
-                return f"{r['stage']} · {(r['end'] - r['start']).total_seconds():.1f}s"
-            st.dataframe(pd.DataFrame({
-                t["time"]: ev["end"].dt.strftime("%H:%M:%S"),
-                t["run"]: ev["run_no"].map(lambda n: f"#{n}"),
-                t["event"]: ev.apply(describe, axis=1),
-                t["result"]: ev["ok"].map({True: "✓", False: "✗"}),
-            }), hide_index=True, use_container_width=True, height=250)
-
+        st.altair_chart(style(chart, 320), use_container_width=True)
     # ---------- data quality + Delta tables ----------
     left, right = st.columns(2)
     with left, st.container(border=True, height=540):
