@@ -8,68 +8,6 @@ feed a single sales dashboard. Everything runs on a laptop with Docker Compose.
 
 ![Architecture](docs/architecture.svg)
 
-<details>
-<summary>Same diagram in Mermaid</summary>
-
-```mermaid
-flowchart LR
-  subgraph sources["Sources (simulated)"]
-    web["Web store<br/>Postgres · web_orders"]
-    mkt["Marketplace<br/>CSV exports"]
-    pos["Retail stores (POS)<br/>JSON-lines receipts"]
-  end
-
-  lmkt["landing/<br/>marketplace/*.csv"]
-  lpos["landing/<br/>pos/*.jsonl"]
-
-  subgraph bronze["Bronze · raw, append-only"]
-    b_web["web_orders"]
-    b_mkt["marketplace_orders"]
-    b_pos["pos_receipts"]
-  end
-
-  subgraph silver["Silver"]
-    dim["dim_product<br/>MERGE from Postgres"]
-    lines["order_lines<br/>one schema · dedup · MERGE latest"]
-    quar["quarantine<br/>rejected rows + reason"]
-  end
-
-  gold["Gold · rebuilt each run<br/><br/>daily_sales<br/>channel_summary<br/>product_performance<br/>customer_segments<br/>quarantine_summary<br/>pipeline_runs"]
-
-  dash["Dashboard<br/>Streamlit :8501"]
-
-  web -- "watermark on updated_at" --> b_web
-  mkt --> lmkt -- "new files" --> b_mkt
-  pos --> lpos -- "new files" --> b_pos
-  b_web --> lines
-  b_mkt --> lines
-  b_pos --> lines
-  b_pos -. "malformed" .-> quar
-  dim -- "validate sku" --> lines
-  lines -. "rejected" .-> quar
-  lines --> gold
-  dim --> gold
-  quar --> gold
-  gold --> dash
-
-  classDef src fill:#eff6ff,stroke:#3b82f6,color:#0f172a
-  classDef land fill:#f8fafc,stroke:#64748b,color:#0f172a
-  classDef brz fill:#fdf3e7,stroke:#c2783a,color:#0f172a
-  classDef slv fill:#f1f5f9,stroke:#64748b,color:#0f172a
-  classDef bad fill:#fef2f2,stroke:#dc2626,color:#0f172a
-  classDef gld fill:#fefce8,stroke:#ca8a04,color:#0f172a
-  classDef app fill:#ecfdf5,stroke:#059669,color:#0f172a
-  class web,mkt,pos src
-  class lmkt,lpos land
-  class b_web,b_mkt,b_pos brz
-  class dim,lines slv
-  class quar bad
-  class gold gld
-  class dash app
-```
-
-</details>
-
 For a step-by-step explanation of the data, the layers and the design choices,
 see the [project walkthrough](docs/walkthrough.md).
 
