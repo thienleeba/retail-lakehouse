@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -12,9 +13,17 @@ from pyspark.sql.types import StringType, StructField, StructType, TimestampType
 LAKE = os.environ.get("LAKE_DIR", "./data/lake")
 LANDING = os.environ.get("LANDING_DIR", "./data/landing")
 DB_DSN = os.environ.get("DB_DSN", "postgresql://shop:shop@localhost:5432/shop")
+# Run settings: all come from environment variables, set in one place (.env, see .env.example).
 INTERVAL_SECONDS = int(os.environ.get("PIPELINE_INTERVAL_SECONDS", "30"))
+OPTIMIZE_EVERY = int(os.environ.get("OPTIMIZE_EVERY_RUNS", "20"))  # compact small files every N runs
 # Step the watermark back a little so rows committed late are not missed.
 WATERMARK_MARGIN = timedelta(seconds=int(os.environ.get("WATERMARK_MARGIN_SECONDS", "10")))
+LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+
+
+def setup_logging() -> None:
+    """Log to stdout, so `docker compose logs pipeline` shows every run."""
+    logging.basicConfig(level=LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
 def path(name: str) -> str:

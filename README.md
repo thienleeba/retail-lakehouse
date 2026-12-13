@@ -19,14 +19,27 @@ language.
 
 ![Dashboard](docs/dashboard.png)
 
-## Scheduling
+## Scheduling and settings
 
 There is no separate orchestrator. The `pipeline` container runs
-`python -m pipeline.main`, which loops bronze → silver → gold, then sleeps
-`PIPELINE_INTERVAL_SECONDS` (30 by default, set in `docker-compose.yml`).
-A failed cycle is logged and retried on the next one. `make rerun` runs a
-single cycle with `--once`. In production this loop would be replaced by a
-scheduler such as Airflow, Dagster or a Databricks job.
+`python -m pipeline.main`, a loop that runs bronze → silver → gold, logs the
+run, then sleeps. A failed cycle is logged and retried on the next one.
+`make rerun` runs a single cycle with `--once`. In production this loop would
+be replaced by a scheduler such as Airflow, Dagster or a Databricks job.
+
+Every run setting lives in one file: copy `.env.example` to `.env` and edit it.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `PIPELINE_INTERVAL_SECONDS` | 30 | pause between pipeline runs |
+| `WATERMARK_MARGIN_SECONDS` | 10 | how far back each web read reaches |
+| `OPTIMIZE_EVERY_RUNS` | 20 | compact small Delta files every N runs |
+| `SIM_TICK_SECONDS` | 15 | new live orders every N seconds |
+| `SIM_HISTORY_DAYS` | 30 | history back-filled on first start |
+| `LOG_LEVEL` | INFO | log detail for pipeline and simulator |
+
+Logs go to stdout: `make logs` (or `docker compose logs -f pipeline`). Each
+run is also recorded in the `gold/pipeline_runs` table, shown on the dashboard.
 
 ## The business problem
 

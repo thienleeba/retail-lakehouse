@@ -11,9 +11,9 @@ import psycopg
 from delta import DeltaTable
 
 from . import bronze, gold, silver
-from .common import DB_DSN, INTERVAL_SECONDS, append, get_spark, is_delta, path
+from .common import (DB_DSN, INTERVAL_SECONDS, OPTIMIZE_EVERY, append, get_spark, is_delta, path,
+                     setup_logging)
 
-OPTIMIZE_EVERY = 20  # compact small files every N runs
 log = logging.getLogger("pipeline")
 
 
@@ -69,7 +69,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--once", action="store_true", help="run a single cycle and exit")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    setup_logging()
+    log.info("every %ds, compact every %d runs", INTERVAL_SECONDS, OPTIMIZE_EVERY)
 
     wait_for_db()
     spark = get_spark()

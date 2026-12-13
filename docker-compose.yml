@@ -25,8 +25,9 @@ services:
     environment:
       DB_DSN: *db-dsn
       LANDING_DIR: /data/landing
-      SIM_TICK_SECONDS: "15"
-      SIM_HISTORY_DAYS: "30"
+      SIM_TICK_SECONDS: ${SIM_TICK_SECONDS:-15}
+      SIM_HISTORY_DAYS: ${SIM_HISTORY_DAYS:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ./data/landing:/data/landing
     restart: unless-stopped
@@ -42,7 +43,10 @@ services:
       DB_DSN: *db-dsn
       LANDING_DIR: /data/landing
       LAKE_DIR: /data/lake
-      PIPELINE_INTERVAL_SECONDS: "30"
+      PIPELINE_INTERVAL_SECONDS: ${PIPELINE_INTERVAL_SECONDS:-30}
+      WATERMARK_MARGIN_SECONDS: ${WATERMARK_MARGIN_SECONDS:-10}
+      OPTIMIZE_EVERY_RUNS: ${OPTIMIZE_EVERY_RUNS:-20}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ./data/landing:/data/landing:ro
       - ./data/lake:/data/lake

@@ -340,7 +340,8 @@ def connect() -> psycopg.Connection:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
     sim = Simulator(connect())
     marker = LANDING / ".history_done"
     if not marker.exists():

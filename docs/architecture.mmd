@@ -1,40 +1,40 @@
+%%{init: {"flowchart": {"curve": "linear", "nodeSpacing": 30, "rankSpacing": 55}, "themeVariables": {"edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-  subgraph sources["Sources (simulated)"]
-    web["Web store<br/>Postgres · web_orders"]
+  subgraph S["Sources"]
+    web["Web store<br/>Postgres"]
     mkt["Marketplace<br/>CSV exports"]
-    pos["Retail stores (POS)<br/>JSON-lines receipts"]
+    pos["Retail stores<br/>POS receipts"]
   end
 
-  lmkt["landing/<br/>marketplace/*.csv"]
-  lpos["landing/<br/>pos/*.jsonl"]
+  subgraph L["Landing"]
+    lmkt["marketplace/*.csv"]
+    lpos["pos/*.jsonl"]
+  end
 
-  subgraph bronze["Bronze · raw, append-only"]
+  subgraph B["Bronze · raw"]
     b_web["web_orders"]
     b_mkt["marketplace_orders"]
     b_pos["pos_receipts"]
   end
 
-  subgraph silver["Silver"]
-    dim["dim_product<br/>MERGE from Postgres"]
-    lines["order_lines<br/>one schema · dedup · MERGE latest"]
-    quar["quarantine<br/>rejected rows + reason"]
+  subgraph SV["Silver · cleaned"]
+    lines["order_lines"]
+    quar["quarantine"]
   end
 
-  gold["Gold · rebuilt each run<br/><br/>daily_sales<br/>channel_summary<br/>product_performance<br/>customer_segments<br/>quarantine_summary<br/>pipeline_runs"]
+  gold["Gold<br/>business tables"]
+  dash["Dashboard<br/>Streamlit"]
 
-  dash["Dashboard<br/>Streamlit :8501"]
+  web -- watermark --> b_web
+  mkt --> lmkt -- new files --> b_mkt
+  pos --> lpos -- new files --> b_pos
 
-  web -- "watermark on updated_at" --> b_web
-  mkt --> lmkt -- "new files" --> b_mkt
-  pos --> lpos -- "new files" --> b_pos
   b_web --> lines
   b_mkt --> lines
   b_pos --> lines
-  b_pos -. "malformed" .-> quar
-  dim -- "validate sku" --> lines
-  lines -. "rejected" .-> quar
+  b_pos -. invalid rows .-> quar
+
   lines --> gold
-  dim --> gold
   quar --> gold
   gold --> dash
 
@@ -48,7 +48,7 @@ flowchart LR
   class web,mkt,pos src
   class lmkt,lpos land
   class b_web,b_mkt,b_pos brz
-  class dim,lines slv
+  class lines slv
   class quar bad
   class gold gld
   class dash app
