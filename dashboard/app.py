@@ -217,17 +217,16 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .loop {{ font-size: .78rem; color: {MUTED}; margin: .5rem 0 1rem; text-align: center; }}
 button[data-testid="stBaseButton-primary"] {{ background: {INK}; border-color: {INK}; }}
 button[data-testid="stBaseButton-primary"]:hover {{ background: #1e293b; border-color: #1e293b; }}
-/* navigation between the two dashboards */
-div[data-testid="stPageLink"] a {{
-  justify-content: center; padding: .45rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 10px;
-  background: #fff;
+/* tabs: two clear buttons */
+div[data-testid="stTabs"] div[role="tablist"] {{ gap: .5rem; border-bottom: 0; }}
+div[data-testid="stTabs"] div[data-baseweb="tab-border"],
+div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {{ display: none; }}
+div[data-testid="stTabs"] button[role="tab"] {{
+  padding: .45rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #475569;
 }}
-div[data-testid="stPageLink"] a p {{ font-size: .95rem; font-weight: 600; color: #475569; }}
-div[data-testid="stPageLink"] a[disabled], div[data-testid="stPageLink"] a[aria-disabled="true"] {{
-  background: {INK}; border-color: {INK}; opacity: 1;
-}}
-div[data-testid="stPageLink"] a[disabled] *, div[data-testid="stPageLink"] a[aria-disabled="true"] * {{
-  color: #fff !important;
+div[data-testid="stTabs"] button[role="tab"] p {{ font-size: .95rem; font-weight: 600; }}
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+  background: {INK}; border-color: {INK}; color: #fff;
 }}
 .state {{ display: inline-flex; align-items: center; gap: .5rem; font-size: .95rem; color: {MUTED}; }}
 .state b {{ color: {INK}; }}
@@ -727,14 +726,10 @@ with title_col:
     st.title("☕ Retail Lakehouse")
     st.markdown(f"<p class='header-sub'>{TEXT[lang]['subtitle']}</p>", unsafe_allow_html=True)
 
-# Two dashboards with their own URLs: /sales for business users, /pipeline for engineers.
-sales_page = st.Page(lambda: dashboard(lang), title=TEXT[lang]["tab_sales"], icon=":material/bar_chart:",
-                     url_path="sales", default=True)
-pipeline_page = st.Page(lambda: pipeline_view(lang), title=TEXT[lang]["tab_pipeline"],
-                        icon=":material/account_tree:", url_path="pipeline")
-current = st.navigation([sales_page, pipeline_page], position="hidden")
-nav = st.columns([1, 1, 5])
-for col, page in zip(nav, [sales_page, pipeline_page]):
-    # The current page is shown as the selected (dark) button.
-    col.page_link(page, disabled=page.url_path == current.url_path, use_container_width=True)
-current.run()
+# Two dashboards in one app: Sales for business users, Data pipeline for engineers.
+tab_sales, tab_pipeline = st.tabs([":material/bar_chart: " + TEXT[lang]["tab_sales"],
+                                   ":material/account_tree: " + TEXT[lang]["tab_pipeline"]])
+with tab_sales:
+    dashboard(lang)
+with tab_pipeline:
+    pipeline_view(lang)

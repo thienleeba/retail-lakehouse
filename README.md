@@ -37,7 +37,7 @@ its own site and marketplaces, an F&B chain with delivery apps and stores.
 
 ## Two dashboards
 
-One app, two dashboards, one click apart (EN | VI switches the language):
+One app, two dashboards in tabs (EN | VI switches the language):
 
 | Dashboard | For | Shows |
 | --- | --- | --- |
