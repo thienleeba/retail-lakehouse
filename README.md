@@ -11,6 +11,23 @@ feed a single sales dashboard. Everything runs on a laptop with Docker Compose.
 For a step-by-step explanation of the data, the layers and the design choices,
 see the [project walkthrough](docs/walkthrough.md).
 
+## Result
+
+The dashboard after the pipeline has processed 30 days of history plus live
+orders. It refreshes every 20 seconds; EN | VI in the top right switches the
+language.
+
+![Dashboard](docs/dashboard.png)
+
+## Scheduling
+
+There is no separate orchestrator. The `pipeline` container runs
+`python -m pipeline.main`, which loops bronze → silver → gold, then sleeps
+`PIPELINE_INTERVAL_SECONDS` (30 by default, set in `docker-compose.yml`).
+A failed cycle is logged and retried on the next one. `make rerun` runs a
+single cycle with `--once`. In production this loop would be replaced by a
+scheduler such as Airflow, Dagster or a Databricks job.
+
 ## The business problem
 
 A coffee & lifestyle brand sells through its own web store, a marketplace and

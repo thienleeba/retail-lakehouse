@@ -34,8 +34,8 @@ TEXT = {
         "live": "Live", "status": "updated {time} · newest order {fresh}s ago · {rows} order lines",
         "net_revenue_30d": "Net revenue · 30d", "wow": "vs last week", "today": "Today so far",
         "orders_30d": "Orders · 30d", "aov": "Avg order value", "return_rate": "Return rate",
-        "multi_channel": "Multi-channel customers", "of_delivered": "of settled lines",
-        "of_customers": "of known customers", "per_order": "per order", "live_orders": "live",
+        "multi_channel": "Multi-channel", "of_delivered": "of settled lines",
+        "of_customers": "customers on 2+ channels", "complete_days": "complete days", "per_order": "per order", "live_orders": "live",
         "revenue_by_day": "Net revenue by day", "revenue_mix": "Revenue mix",
         "channels_30d": "Channels · last 30 days", "channel": "Channel", "net_revenue": "Net revenue",
         "orders": "Orders", "platform_fees": "Platform fees", "share": "Share",
@@ -60,8 +60,8 @@ TEXT = {
         "live": "Trực tiếp", "status": "cập nhật {time} · đơn mới nhất {fresh} giây trước · {rows} dòng đơn",
         "net_revenue_30d": "Doanh thu thuần · 30 ngày", "wow": "so tuần trước", "today": "Hôm nay",
         "orders_30d": "Số đơn · 30 ngày", "aov": "Giá trị đơn TB", "return_rate": "Tỉ lệ hoàn",
-        "multi_channel": "Khách mua đa kênh", "of_delivered": "trên dòng đã chốt",
-        "of_customers": "trên khách đã nhận diện", "per_order": "mỗi đơn", "live_orders": "đang chạy",
+        "multi_channel": "Khách đa kênh", "of_delivered": "trên dòng đã chốt",
+        "of_customers": "khách mua từ 2 kênh", "complete_days": "các ngày đã trọn", "per_order": "mỗi đơn", "live_orders": "đang chạy",
         "revenue_by_day": "Doanh thu thuần theo ngày", "revenue_mix": "Tỉ trọng doanh thu",
         "channels_30d": "Theo kênh · 30 ngày", "channel": "Kênh", "net_revenue": "Doanh thu thuần",
         "orders": "Số đơn", "platform_fees": "Phí sàn", "share": "Tỉ trọng",
@@ -92,7 +92,8 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .card-title {{ font-size: .95rem; font-weight: 650; color: {INK}; margin: 0 0 .1rem; }}
 .card-hint {{ font-size: .78rem; color: {MUTED}; margin: 0 0 .4rem; }}
 .kpi {{ background: #fff; border: 1px solid #e6eaf0; border-radius: 14px; padding: .9rem 1rem;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, .04); height: 100%; }}
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04); height: 118px; overflow: hidden; }}
+.kpi .label, .kpi .note {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
 .kpi .label {{ font-size: .78rem; color: {MUTED}; font-weight: 500; }}
 .kpi .value {{ font-size: 1.6rem; font-weight: 700; color: {INK}; margin: .15rem 0; }}
 .kpi .note {{ font-size: .75rem; color: {MUTED}; }}
@@ -203,15 +204,15 @@ def dashboard(lang: str) -> None:
     kpi(k[0], t["net_revenue_30d"], vnd(revenue), trend)
     kpi(k[1], t["today"], vnd(today_rows["net_revenue"].sum()),
         f"{int(today_rows['orders'].sum()):,} {t['orders'].lower()} · {t['live_orders']}")
-    kpi(k[2], t["orders_30d"], f"{orders:,}")
+    kpi(k[2], t["orders_30d"], f"{orders:,}", t["complete_days"])
     kpi(k[3], t["aov"], vnd(revenue / orders if orders else 0), t["per_order"])
     kpi(k[4], t["return_rate"], f"{returned / max(delivered + returned, 1):.1%}", t["of_delivered"])
     kpi(k[5], t["multi_channel"], f"{cross:.0%}", t["of_customers"])
     st.write("")
 
     # ---------- revenue trend & mix ----------
-    left, right = st.columns([2, 1])
-    with left, st.container(border=True):
+    left, right = st.columns(2)
+    with left, st.container(border=True, height=400):
         card_title(t["revenue_by_day"])
         chart = alt.Chart(last30).mark_area(opacity=0.9, interpolate="monotone").encode(
             x=alt.X("order_date:T", title=None, axis=alt.Axis(format="%d %b", grid=False)),
@@ -223,7 +224,7 @@ def dashboard(lang: str) -> None:
                      alt.Tooltip("sum(net_revenue):Q", format=",.0f", title=t["net_revenue"])],
         )
         st.altair_chart(style(chart, 280), use_container_width=True)
-    with right, st.container(border=True):
+    with right, st.container(border=True, height=400):
         card_title(t["revenue_mix"], t["channels_30d"])
         # Same window as the KPI: the last 30 complete days.
         mix = last30.groupby("channel_label", as_index=False)["net_revenue"].sum()
@@ -235,7 +236,7 @@ def dashboard(lang: str) -> None:
         )
         total = alt.Chart(pd.DataFrame({"v": [vnd(mix["net_revenue"].sum())]})).mark_text(
             fontSize=18, fontWeight="bold", color=INK).encode(text="v:N")
-        st.altair_chart(style(donut + total, 280), use_container_width=True)
+        st.altair_chart(style(donut + total, 260), use_container_width=True)
 
     # ---------- channels & watchlist ----------
     products = load("product_performance")
@@ -244,7 +245,7 @@ def dashboard(lang: str) -> None:
         products["name"] = products["sku"].map(PRODUCT_VI).fillna(products["name"])
 
     left, right = st.columns(2)
-    with left, st.container(border=True):
+    with left, st.container(border=True, height=270):
         card_title(t["channels_30d"])
         table = pd.DataFrame({
             t["channel"]: channels["channel"].map(ch),
@@ -258,7 +259,7 @@ def dashboard(lang: str) -> None:
             t["return_rate"]: st.column_config.ProgressColumn(format="%.1f%%", min_value=0,
                                                               max_value=20),
         })
-    with right, st.container(border=True):
+    with right, st.container(border=True, height=270):
         card_title(t["watchlist"], t["watchlist_hint"])
         watch = products[(products["delivered_lines"] + products["returned_lines"] >= 10)
                          & (products["return_rate"] >= 0.10)].sort_values("return_rate", ascending=False)
@@ -277,7 +278,7 @@ def dashboard(lang: str) -> None:
 
     # ---------- products & customers ----------
     left, right = st.columns(2)
-    with left, st.container(border=True):
+    with left, st.container(border=True, height=470):
         card_title(t["top_products"], t["net_revenue"])
         top = products.groupby("name")["net_revenue"].sum().nlargest(8).index
         chart = alt.Chart(products[products["name"].isin(top)]).mark_bar(
@@ -290,8 +291,8 @@ def dashboard(lang: str) -> None:
                      alt.Tooltip("channel_label:N", title=t["channel"]),
                      alt.Tooltip("sum(net_revenue):Q", format=",.0f", title=t["net_revenue"])],
         )
-        st.altair_chart(style(chart, 300), use_container_width=True)
-    with right, st.container(border=True):
+        st.altair_chart(style(chart, 360), use_container_width=True)
+    with right, st.container(border=True, height=470):
         card_title(t["segments"])
         if has_customers:
             seg = (customers.groupby("segment")
@@ -321,7 +322,7 @@ def dashboard(lang: str) -> None:
 
     # ---------- data quality ----------
     left, right = st.columns(2)
-    with left, st.container(border=True):
+    with left, st.container(border=True, height=320):
         card_title(t["data_quality"], t["rows_quarantined"])
         q = load("quarantine_summary")
         if q is not None and len(q):
@@ -336,9 +337,9 @@ def dashboard(lang: str) -> None:
                          alt.Tooltip("sum(rows):Q", title=t["rows_quarantined"])],
             )
             st.altair_chart(style(chart, 200), use_container_width=True)
-    with right, st.container(border=True):
+    with right, st.container(border=True, height=320):
         card_title(t["runs"])
-        recent = runs.sort_values("run_ts", ascending=False).head(6)
+        recent = runs.sort_values("run_ts", ascending=False).head(5)
         st.dataframe(pd.DataFrame({
             t["run"]: pd.to_datetime(recent["run_ts"]).dt.tz_convert(TZ).dt.strftime("%H:%M:%S"),
             t["web_rows"]: recent["rows_web"],
