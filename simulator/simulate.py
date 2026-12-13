@@ -34,7 +34,19 @@ import psycopg
 
 DB_DSN = os.environ.get("DB_DSN", "postgresql://shop:shop@localhost:5432/shop")
 LANDING = Path(os.environ.get("LANDING_DIR", "./data/landing"))
-TICK_SECONDS = float(os.environ.get("SIM_TICK_SECONDS", "15"))
+
+
+def parse_range(value: str, cast=int) -> tuple:
+    """'15' -> (15, 15); '10-20' -> (10, 20). Live traffic is random, but always inside these bounds."""
+    low, _, high = value.partition("-")
+    low, high = cast(low), cast(high or low)
+    return min(low, high), max(low, high)
+
+
+TICK_SECONDS = parse_range(os.environ.get("SIM_TICK_SECONDS", "10-20"), float)
+WEB_ORDERS = parse_range(os.environ.get("SIM_WEB_ORDERS_PER_TICK", "0-2"))
+MKT_ORDERS = parse_range(os.environ.get("SIM_MKT_ORDERS_PER_TICK", "0-3"))
+POS_ORDERS = parse_range(os.environ.get("SIM_POS_ORDERS_PER_TICK", "0-2"))
 HISTORY_DAYS = int(os.environ.get("SIM_HISTORY_DAYS", "30"))
 DIRTY_RATE = float(os.environ.get("SIM_DIRTY_RATE", "0.02"))
 
@@ -281,8 +293,9 @@ class Simulator:
         stamp = f"{now:%Y%m%d_%H%M%S}"
 
         # Web: new orders, then move some open orders forward.
-        if random.random() < 0.35:
-            self.insert_web([self.web_order(now, "pending", now)])
+        new_web = random.randint(*WEB_ORDERS)
+        if new_web:
+            self.insert_web([self.web_order(now, "pending", now) for _ in range(new_web)])
         open_orders = self.conn.execute(
             "SELECT order_id, status FROM web_orders WHERE status IN ('pending','paid','shipped')"
             " ORDER BY random() LIMIT 3").fetchall()
@@ -300,7 +313,8 @@ class Simulator:
 
         # Marketplace: new orders plus status changes, exported as one CSV per tick.
         rows = []
-        if random.random() < 0.5:
+        new_mkt = random.randint(*MKT_ORDERS)
+        for _ in range(new_mkt):
             order = self.mkt_order(now)
             order["status"] = "pending"
             self.open_mkt[order["sn"]] = order
@@ -319,7 +333,8 @@ class Simulator:
 
         # Stores: receipts, and the occasional refund of a recent one.
         events = []
-        if random.random() < 0.3:
+        new_pos = random.randint(*POS_ORDERS)
+        for _ in range(new_pos):
             r = self.pos_receipt(now)
             events.append(r)
             self.recent_receipts.append(r["receipt_no"])
@@ -327,6 +342,7 @@ class Simulator:
             events.append({"type": "refund", "receipt_no": random.choice(self.recent_receipts),
                            "refunded_at": now.isoformat()})
         self.write_pos(f"pos_{stamp}.jsonl", events)
+        log.debug("tick: new orders web=%d marketplace=%d pos=%d", new_web, new_mkt, new_pos)
 
 
 def connect() -> psycopg.Connection:
@@ -348,10 +364,11 @@ def main() -> None:
         log.info("back-filling %d days of history", HISTORY_DAYS)
         sim.generate_history()
         marker.touch()
-    log.info("live traffic every %.0fs", TICK_SECONDS)
+    log.info("live traffic every %s-%ss; new orders per tick web %s, marketplace %s, pos %s",
+             *TICK_SECONDS, WEB_ORDERS, MKT_ORDERS, POS_ORDERS)
     while True:
         sim.tick()
-        time.sleep(TICK_SECONDS)
+        time.sleep(random.uniform(*TICK_SECONDS))
 
 
 if __name__ == "__main__":

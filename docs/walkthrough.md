@@ -1,7 +1,8 @@
 # Project walkthrough
 
 This document explains how retail-lakehouse works and why it is built the way
-it is. The [README](../README.md) covers how to run it.
+it is. The [README](../README.md) covers the business case (pain points, what
+the dashboard answers) and how to run it.
 
 ## 1. The situation
 
