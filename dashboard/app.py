@@ -31,8 +31,8 @@ PRODUCT_VI = {
 TEXT = {
     "en": {
         "subtitle": "A small lakehouse for a coffee brand that sells on three channels",
-        "intro_sales": "<b>Business view.</b> Web store, marketplace and retail stores in one place.",
-        "intro_pipeline": "<b>Infrastructure view.</b> How data moves from the sources into the tables "
+        "intro_sales": "<b>For business users.</b> Web store, marketplace and retail stores in one place.",
+        "intro_pipeline": "<b>For engineers.</b> How data moves from the sources into the tables "
                           "behind the business view, live.",
         "waiting": "Waiting for the first pipeline run… (the simulator back-fills 30 days of history first)",
         "kpi_note": "30-day figures cover complete days, so they move after midnight. "
@@ -62,8 +62,8 @@ TEXT = {
     },
     "vi": {
         "subtitle": "Một lakehouse nhỏ cho thương hiệu cà phê bán trên ba kênh",
-        "intro_sales": "<b>Góc nhìn kinh doanh.</b> Web, sàn TMĐT và cửa hàng trên một màn hình.",
-        "intro_pipeline": "<b>Góc nhìn hạ tầng.</b> Dữ liệu đi từ nguồn vào các bảng phía sau "
+        "intro_sales": "<b>Dành cho người dùng kinh doanh.</b> Web, sàn TMĐT và cửa hàng trên một màn hình.",
+        "intro_pipeline": "<b>Dành cho kỹ sư.</b> Dữ liệu đi từ nguồn vào các bảng phía sau "
                           "góc nhìn kinh doanh như thế nào, theo thời gian thực.",
         "waiting": "Đang chờ pipeline chạy lần đầu… (simulator tạo trước 30 ngày dữ liệu lịch sử)",
         "kpi_note": "Số liệu 30 ngày chỉ tính các ngày đã trọn nên đổi sau nửa đêm. "
@@ -217,16 +217,17 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 .loop {{ font-size: .78rem; color: {MUTED}; margin: .5rem 0 1rem; text-align: center; }}
 button[data-testid="stBaseButton-primary"] {{ background: {INK}; border-color: {INK}; }}
 button[data-testid="stBaseButton-primary"]:hover {{ background: #1e293b; border-color: #1e293b; }}
-/* tabs: two clear buttons */
-div[data-testid="stTabs"] div[role="tablist"] {{ gap: .5rem; border-bottom: 0; }}
-div[data-testid="stTabs"] div[data-baseweb="tab-border"],
-div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {{ display: none; }}
-div[data-testid="stTabs"] button[role="tab"] {{
-  padding: .45rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #475569;
+/* navigation between the two dashboards */
+div[data-testid="stPageLink"] a {{
+  justify-content: center; padding: .45rem 1.1rem; border: 1px solid #cbd5e1; border-radius: 10px;
+  background: #fff;
 }}
-div[data-testid="stTabs"] button[role="tab"] p {{ font-size: .95rem; font-weight: 600; }}
-div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
-  background: {INK}; border-color: {INK}; color: #fff;
+div[data-testid="stPageLink"] a p {{ font-size: .95rem; font-weight: 600; color: #475569; }}
+div[data-testid="stPageLink"] a[disabled], div[data-testid="stPageLink"] a[aria-disabled="true"] {{
+  background: {INK}; border-color: {INK}; opacity: 1;
+}}
+div[data-testid="stPageLink"] a[disabled] *, div[data-testid="stPageLink"] a[aria-disabled="true"] * {{
+  color: #fff !important;
 }}
 .state {{ display: inline-flex; align-items: center; gap: .5rem; font-size: .95rem; color: {MUTED}; }}
 .state b {{ color: {INK}; }}
@@ -725,9 +726,15 @@ with lang_col:
 with title_col:
     st.title("☕ Retail Lakehouse")
     st.markdown(f"<p class='header-sub'>{TEXT[lang]['subtitle']}</p>", unsafe_allow_html=True)
-tab_pipeline, tab_sales = st.tabs([":material/account_tree: " + TEXT[lang]["tab_pipeline"],
-                                   ":material/bar_chart: " + TEXT[lang]["tab_sales"]])
-with tab_pipeline:
-    pipeline_view(lang)
-with tab_sales:
-    dashboard(lang)
+
+# Two dashboards with their own URLs: /sales for business users, /pipeline for engineers.
+sales_page = st.Page(lambda: dashboard(lang), title=TEXT[lang]["tab_sales"], icon=":material/bar_chart:",
+                     url_path="sales", default=True)
+pipeline_page = st.Page(lambda: pipeline_view(lang), title=TEXT[lang]["tab_pipeline"],
+                        icon=":material/account_tree:", url_path="pipeline")
+current = st.navigation([sales_page, pipeline_page], position="hidden")
+nav = st.columns([1, 1, 5])
+for col, page in zip(nav, [sales_page, pipeline_page]):
+    # The current page is shown as the selected (dark) button.
+    col.page_link(page, disabled=page.url_path == current.url_path, use_container_width=True)
+current.run()

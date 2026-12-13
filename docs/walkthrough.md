@@ -143,9 +143,9 @@ count of rows in silver also always equals the count of distinct line ids.
 
 ## 5. Reading the dashboard
 
-The **Sales** tab is the business view:
+The app has two dashboards. **Sales** is for business users:
 
-![Sales tab](dashboard.png)
+![Sales dashboard](dashboard.png)
 
 - **Top row**: net revenue over the last 30 complete days (with the change versus
   the week before), revenue today so far, orders, average order value, return
@@ -155,10 +155,10 @@ The **Sales** tab is the business view:
   or more. In the simulated data, the logo tees and cap sold on the marketplace
   show up here, which is the kind of finding that leads to a business action
   (a better size chart on the marketplace listing).
-The **Data pipeline** tab is the infrastructure view under it. It reads a small
+**Data pipeline** is for engineers: the infrastructure under the sales numbers. It reads a small
 status file the pipeline rewrites at every stage:
 
-![Data pipeline tab](pipeline.png)
+![Data pipeline dashboard](pipeline.png)
 
 - **Flow**: one checkpoint per layer with the numbers from the last run. The
   colour shows only the state: green once passed, faded green while running,

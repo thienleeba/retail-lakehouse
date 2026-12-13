@@ -19,12 +19,12 @@ take a day of spreadsheet work and still get different answers.
 
 | Pain | What this does | Where to see it |
 | --- | --- | --- |
-| Three reports that never match | One sales model for all channels | **Sales** tab |
+| Three reports that never match | One sales model for all channels | **Sales** dashboard |
 | Revenue includes cancellations, returns and fees | Net revenue after all three | Net revenue, Channels |
 | Returns noticed weeks too late | Return rate per product and channel | Return-rate watchlist |
 | The same customer counted once per channel | One customer key across channels | Customer segments |
 | Numbers a week old | New orders show up within a minute | Today so far |
-| Broken rows silently distort totals | Bad rows set aside with a reason; every run visible | **Data pipeline** tab |
+| Broken rows silently distort totals | Bad rows set aside with a reason; every run visible | **Data pipeline** dashboard |
 
 In the simulated data the dashboard surfaces findings that lead to decisions:
 logo tees and caps sold on the marketplace come back about 15% of the time
@@ -35,19 +35,23 @@ loyalty programme).
 The same pattern fits any business selling through several systems: a brand on
 its own site and marketplaces, an F&B chain with delivery apps and stores.
 
-## The dashboard
+## Two dashboards
 
-**Data pipeline**: the infrastructure view. Each layer is a checkpoint (green
-passed, faded while running, red failed), with run history, the status of
-each run, quarantined rows and Delta table versions. **Run now** starts a run
-without waiting for the timer.
+One app, two dashboards, one click apart (EN | VI switches the language):
 
-![Data pipeline tab](docs/pipeline.png)
+| Dashboard | For | Shows |
+| --- | --- | --- |
+| **Sales** (opens first) | Business users: owner, finance, merchandising | Revenue, channels, products, returns, customers |
+| **Data pipeline** | Engineers | Live run status, run history, data quality, Delta tables, **Run now** |
 
-**Sales**: the business view, built from the gold tables. EN | VI switches the
-language.
+**Sales**, built from the gold tables:
 
-![Sales tab](docs/dashboard.png)
+![Sales dashboard](docs/dashboard.png)
+
+**Data pipeline**: each layer is a checkpoint (green passed, faded while
+running, red failed). **Run now** starts a run without waiting for the timer.
+
+![Data pipeline dashboard](docs/pipeline.png)
 
 ## How it works
 
@@ -104,7 +108,7 @@ take a number (`15`) or a range (`10-20`): traffic is random within the range.
 | Duplicates within and across batches | `latest_per_line` + `MERGE` |
 | One customer across channels (one phone, three formats) | `customer_key` |
 | Time travel, table history, small-file compaction | `make inspect`, `optimize` |
-| Run log, freshness and live status | `gold/pipeline_runs`, `Tracker`, **Data pipeline** tab |
+| Run log, freshness and live status | `gold/pipeline_runs`, `Tracker`, **Data pipeline** dashboard |
 | Config from the environment, not code | `.env.example` |
 
 ## Things to try
