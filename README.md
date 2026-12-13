@@ -96,6 +96,19 @@ take a number (`15`) or a range (`10-20`): traffic is random within the range.
 | `SIM_DIRTY_RATE` | 0.02 | share of deliberately broken rows |
 | `LOG_LEVEL` | INFO | log detail |
 
+## Security notes
+
+This is a local demo, not a hardened deployment:
+
+- Postgres and the dashboard listen on `127.0.0.1` only, so nothing is
+  reachable from the network.
+- The Postgres password (`shop`) is a demo default; set your own in `.env`,
+  which git ignores.
+- All customers are fake (`customerNNNN@example.com`, random phone numbers),
+  and silver keeps only a hashed customer key, no email or phone number.
+- The dashboard has no login, and **Run now** can start a pipeline run. Put
+  it behind authentication before exposing it anywhere.
+
 ## Practices demonstrated
 
 | Practice | Where |
