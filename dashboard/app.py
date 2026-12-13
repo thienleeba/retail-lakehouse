@@ -264,10 +264,36 @@ def dashboard(lang: str) -> None:
 
 
 title_col, lang_col = st.columns([5, 1])
+def keep_language() -> None:
+    """Clicking the active half deselects it; put the last choice back instead."""
+    if st.session_state["lang_pick"] is None:
+        st.session_state["lang_pick"] = st.session_state["lang_last"]
+    st.session_state["lang_last"] = st.session_state["lang_pick"]
+
+
 with lang_col:
-    # A single on/off switch: off = Vietnamese, on = English.
-    english = st.toggle("🇬🇧 EN", key="lang_en", help="Tắt: Tiếng Việt · On: English")
-    lang = "en" if english else "vi"
+    # Two-half pill "EN | VI", English by default.
+    st.session_state.setdefault("lang_last", "en")
+    st.session_state.setdefault("lang_pick", "en")
+    lang = st.segmented_control("Language", ["en", "vi"], key="lang_pick",
+                                format_func=str.upper, label_visibility="collapsed",
+                                on_change=keep_language) or st.session_state["lang_last"]
+
+# Make the pill compact and fill the selected half.
+st.markdown("""
+<style>
+div[data-testid="stButtonGroup"] { justify-content: flex-end; }
+div[data-testid="stButtonGroup"] button {
+  min-width: 2.4rem; min-height: 1.6rem; padding: 0.05rem 0.6rem;
+  font-size: 0.75rem; font-weight: 600; line-height: 1.2;
+  border-color: #cbd5e1; color: #475569; background: #fff;
+}
+div[data-testid="stButtonGroup"] button p { font-size: 0.75rem; }
+div[data-testid="stButtonGroup"] button[data-testid$="Active"] {
+  background: #0f172a; border-color: #0f172a; color: #fff;
+}
+</style>
+""", unsafe_allow_html=True)
 with title_col:
     st.title("Retail Lakehouse")
     st.write(TEXT[lang]["subtitle"])

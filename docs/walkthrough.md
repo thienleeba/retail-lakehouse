@@ -154,5 +154,5 @@ count of rows in silver also always equals the count of distinct line ids.
   pipeline runs with their row counts, duration and freshness (how old the
   newest order is when the run finishes).
 
-The switch in the top right changes every label between English and
-Vietnamese.
+The EN | VI control in the top right changes every label between English
+(the default) and Vietnamese.
