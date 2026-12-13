@@ -142,6 +142,8 @@ count of rows in silver also always equals the count of distinct line ids.
 
 ## 5. Reading the dashboard
 
+![Dashboard](dashboard.png)
+
 - **Top row**: net revenue over the last 30 complete days (with the change versus
   the week before), revenue today so far, orders, average order value, return
   rate, and the share of customers who bought in more than one channel.
