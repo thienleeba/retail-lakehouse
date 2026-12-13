@@ -16,8 +16,8 @@ see the [project walkthrough](docs/walkthrough.md).
 
 The dashboard has two tabs. EN | VI in the top right switches the language.
 
-**Data pipeline** (infrastructure): the live state of the loop, with the stage
-that is running right now lit up, a run history (one bar per stage), the
+**Data pipeline** (infrastructure): the live state of the loop as checkpoints
+(green passed, faded while running, red failed), a run history (one bar per stage), the
 status of each run (Passed, Failed or Running), quarantined rows and the
 version of every Delta table. **Run now**
 starts a run without waiting for the timer (**Retry** after a failed run).

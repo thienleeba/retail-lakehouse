@@ -95,7 +95,9 @@ TEXT["en"].update({
     "tab_sales": "Sales", "tab_pipeline": "Data pipeline",
     "st_failed": "Last run failed", "run_now": "Run now", "retry": "Retry",
     "run_requested": "Run requested: the pipeline starts within a second",
-    "now_running": "running", "loop": "Loop: bronze → silver → gold → sleep {s}s → repeat",
+    "now_running": "running",
+    "checkpoint": {"passed": "passed", "running": "running", "failed": "failed", "waiting": "waiting"},
+    "loop": "Loop: bronze → silver → gold → sleep {s}s → repeat",
     "history": "Run history", "history_hint": "Last 12 runs, one bar per stage (hover for details)",
     "no_history": "No runs recorded yet.", "start": "Start", "result": "Result",
     "events": "Recent events", "time": "Time", "event": "Event",
@@ -125,7 +127,9 @@ TEXT["vi"].update({
     "tab_sales": "Doanh số", "tab_pipeline": "Data pipeline",
     "st_failed": "Lần chạy trước lỗi", "run_now": "Chạy ngay", "retry": "Chạy lại",
     "run_requested": "Đã yêu cầu chạy: pipeline sẽ bắt đầu trong khoảng 1 giây",
-    "now_running": "đang chạy", "loop": "Vòng lặp: bronze → silver → gold → nghỉ {s} giây → lặp lại",
+    "now_running": "đang chạy",
+    "checkpoint": {"passed": "passed", "running": "đang chạy", "failed": "failed", "waiting": "chờ"},
+    "loop": "Vòng lặp: bronze → silver → gold → nghỉ {s} giây → lặp lại",
     "history": "Lịch sử chạy", "history_hint": "12 lần chạy gần nhất, mỗi bước một thanh (rê chuột để xem)",
     "no_history": "Chưa có lần chạy nào.", "start": "Bắt đầu", "result": "Kết quả",
     "events": "Sự kiện gần đây", "time": "Giờ", "event": "Sự kiện",
@@ -185,23 +189,27 @@ h1, h2, h3 {{ color: {INK}; letter-spacing: -0.01em; }}
 /* pipeline flow */
 .k-blue {{ --c: #3b82f6; }} .k-bronze {{ --c: #cd7f32; }} .k-silver {{ --c: #64748b; }} .k-gold {{ --c: #eab308; }} .k-green {{ --c: #059669; }} .k-run {{ --c: #10b981; }} .k-red {{ --c: #dc2626; }} .k-grey {{ --c: #94a3b8; }}
 .flow {{ display: flex; align-items: stretch; gap: .4rem; }}
-.stage {{ flex: 1; background: #fff; border: 1px solid #e6eaf0; border-radius: 14px; padding: .8rem .9rem;
-          border-top: 4px solid var(--c); min-width: 0; }}
-.stage .name {{ font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-                color: var(--c); }}
+.stage {{ flex: 1; background: #fff; border: 1px solid #e6eaf0; border-top: 4px solid var(--c);
+          border-radius: 14px; padding: .8rem .9rem; min-width: 0; transition: opacity .3s; }}
+.stage .name {{ display: flex; align-items: center; gap: .4rem; font-size: .72rem; font-weight: 700;
+                letter-spacing: .06em; text-transform: uppercase; color: {INK}; }}
 .stage .big {{ font-size: 1.35rem; font-weight: 700; color: {INK}; margin: .2rem 0 .1rem; }}
 .stage .sub {{ font-size: .75rem; color: {MUTED}; line-height: 1.5; white-space: nowrap;
                overflow: hidden; text-overflow: ellipsis; }}
-.arrow {{ align-self: center; width: 28px; height: 2px; flex: none;
-          background: repeating-linear-gradient(90deg, #94a3b8 0 6px, transparent 6px 10px); }}
-.flow.running .arrow {{ background: repeating-linear-gradient(90deg, #10b981 0 6px, transparent 6px 10px);
-                        background-size: 20px 2px; animation: flow 0.6s linear infinite; }}
+.badge {{ margin-left: auto; padding: .05rem .45rem; border-radius: 999px; font-size: .62rem;
+          letter-spacing: 0; text-transform: none; color: var(--c); background: var(--bg); }}
+.s-passed  {{ --c: #16a34a; --bg: #dcfce7; }}
+.s-running {{ --c: #16a34a; --bg: #dcfce7; opacity: .55; animation: breathe 1.4s ease-in-out infinite; }}
+.s-failed  {{ --c: #dc2626; --bg: #fee2e2; border-color: #fecaca; }}
+.s-waiting {{ --c: #cbd5e1; --bg: #f1f5f9; }}
+.s-waiting .badge {{ color: {MUTED}; }}
+@keyframes breathe {{ 50% {{ opacity: .9; }} }}
+.arrow {{ align-self: center; width: 28px; height: 3px; flex: none; border-radius: 2px; background: #e2e8f0; }}
+.arrow.a-passed {{ background: #16a34a; }}
+.arrow.a-failed {{ background: #dc2626; }}
+.arrow.a-running {{ background: repeating-linear-gradient(90deg, #16a34a 0 6px, transparent 6px 10px);
+                    background-size: 20px 3px; animation: flow .6s linear infinite; opacity: .6; }}
 @keyframes flow {{ from {{ background-position: 0 0; }} to {{ background-position: 20px 0; }} }}
-.stage.active {{ border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
-                 animation: pulse 1.2s ease-in-out infinite; }}
-@keyframes pulse {{ 50% {{ box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 12%, transparent); }} }}
-.badge {{ margin-left: .4rem; padding: .05rem .4rem; border-radius: 999px; background: var(--c); color: #fff;
-          font-size: .62rem; letter-spacing: 0; text-transform: none; }}
 .loop {{ font-size: .78rem; color: {MUTED}; margin: .5rem 0 1rem; text-align: center; }}
 button[data-testid="stBaseButton-primary"] {{ background: {INK}; border-color: {INK}; }}
 button[data-testid="stBaseButton-primary"]:hover {{ background: #1e293b; border-color: #1e293b; }}
@@ -478,11 +486,10 @@ def ts(value: str) -> pd.Timestamp:
     return pd.Timestamp(value).tz_convert(TZ)
 
 
-def stage_box(name: str, color: str, big: str, subs: list[str], badge: str = "") -> str:
+def stage_box(name: str, state: str, label: str, big: str, subs: list[str]) -> str:
+    """A checkpoint: its colour says only its state (passed, running, failed, waiting)."""
     lines = "".join(f"<div class='sub'>{x}</div>" for x in subs)
-    active = " active" if badge else ""
-    badge = f"<span class='badge'>{badge}</span>" if badge else ""
-    return (f"<div class='stage {KCLASS[color]}{active}'><div class='name'>{name}{badge}</div>"
+    return (f"<div class='stage s-{state}'><div class='name'>{name}<span class='badge'>{label}</span></div>"
             f"<div class='big'>{big}</div>{lines}</div>")
 
 
@@ -557,32 +564,50 @@ def pipeline_view(lang: str) -> None:
         st.toast(t["run_requested"])
     st.write("")
 
-    # ---------- flow: one box per layer; the running stage lights up ----------
+    # ---------- flow: one checkpoint per layer ----------
+    history = read_history()
+    order = ["bronze", "silver", "gold"]
+    if running_stage:
+        pos = order.index(running_stage)
+        states = {s: "passed" if i < pos else "running" if i == pos else "waiting" for i, s in enumerate(order)}
+    else:
+        failed_stage = None
+        if status.get("failed") and not history.empty:
+            last_run = history[history["run_no"] == history["run_no"].max()]
+            bad = last_run[last_run["ok"] == False]  # noqa: E712
+            failed_stage = bad["stage"].iloc[-1] if len(bad) else None
+        pos = order.index(failed_stage) if failed_stage in order else len(order)
+        states = {s: "passed" if i < pos else "failed" if i == pos else "waiting" for i, s in enumerate(order)}
+    states["sources"] = states["bronze"]
+    states["dashboard"] = "passed" if states["gold"] == "passed" else "waiting"
+    label = t["checkpoint"]
     tables = delta_tables()
     bronze_rows = sum(x["rows"] for x in tables if x["layer"] == "bronze")
     read = int(last["rows_web"] + last["rows_marketplace"] + last["rows_pos"])
     gold_tables = sum(1 for x in tables if x["layer"] == "gold")
-    badge = t["now_running"]
+    keys = ["sources", "bronze", "silver", "gold", "dashboard"]
     boxes = [
-        stage_box(t["sources"], "#3b82f6", f"+{read:,}",
+        stage_box(t["sources"], states["sources"], label[states["sources"]], f"+{read:,}",
                   [t["read_last"], f"{ch['web']} {int(last['rows_web'])} · {ch['marketplace']} "
                    f"{int(last['rows_marketplace'])} · {ch['pos']} {int(last['rows_pos'])}"]),
-        stage_box(t["bronze"], "#cd7f32", f"{bronze_rows:,}", [t["raw_rows"], f"+{read:,} {t['appended']}"],
-                  badge if running_stage == "bronze" else ""),
-        stage_box(t["silver"], "#64748b", f"{int(last['silver_rows']):,}",
+        stage_box(t["bronze"], states["bronze"], label[states["bronze"]], f"{bronze_rows:,}",
+                  [t["raw_rows"], f"+{read:,} {t['appended']}"]),
+        stage_box(t["silver"], states["silver"], label[states["silver"]], f"{int(last['silver_rows']):,}",
                   [t["lines"], f"{int(last['merged'])} {t['merged']} · {int(last['quarantined'])} "
-                   f"{t['quarantined_l']}"], badge if running_stage == "silver" else ""),
-        stage_box(t["gold"], "#eab308", f"{gold_tables}",
-                  [t["tables_rebuilt"], f"{t['freshness_now'].lower()} {max(last['freshness_seconds'], 0):.0f}s"],
-                  badge if running_stage == "gold" else ""),
-        stage_box(t["dashboard"], "#059669", "Streamlit", [t["refresh"], "delta-rs"]),
+                   f"{t['quarantined_l']}"]),
+        stage_box(t["gold"], states["gold"], label[states["gold"]], f"{gold_tables}",
+                  [t["tables_rebuilt"], f"{t['freshness_now'].lower()} {max(last['freshness_seconds'], 0):.0f}s"]),
+        stage_box(t["dashboard"], states["dashboard"], label[states["dashboard"]], "Streamlit",
+                  [t["refresh"], "delta-rs"]),
     ]
-    running = " running" if running_stage else ""
-    st.markdown(f"<div class='flow{running}'>{'<div class=arrow></div>'.join(boxes)}</div>"
+    # The link after a checkpoint takes the colour of what comes next: green once passed.
+    html = boxes[0]
+    for i in range(1, len(boxes)):
+        html += f"<div class='arrow a-{states[keys[i]]}'></div>" + boxes[i]
+    st.markdown(f"<div class='flow'>{html}</div>"
                 f"<p class='loop'>{t['loop'].format(s=INTERVAL)}</p>", unsafe_allow_html=True)
 
     # ---------- run history: one row per run, one colour per stage ----------
-    history = read_history()
     with st.container(border=True):
         card_title(t["history"], t["history_hint"])
         if history.empty:

@@ -159,8 +159,9 @@ status file the pipeline rewrites at every stage:
 
 ![Data pipeline tab](pipeline.png)
 
-- **Flow**: one box per layer with the numbers from the last run; the stage
-  that is running right now lights up.
+- **Flow**: one checkpoint per layer with the numbers from the last run. The
+  colour shows only the state: green once passed, faded green while running,
+  red if it failed, grey while waiting its turn.
 - **Run history**: each past run as a row of bars, one per stage, so a slow
   stage is easy to spot. The **Runs** table lists each run as Passed, Failed or
   Running, and whether the timer or **Run now** started it.
